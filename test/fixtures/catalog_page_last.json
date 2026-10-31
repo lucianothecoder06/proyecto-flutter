@@ -1,0 +1,2107 @@
+{
+  "data": {
+    "pokemon": [
+      {
+        "id": 10256,
+        "name": "palafin-hero",
+        "pokemon_species_id": 964,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 11,
+              "name": "water"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10256.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10256.png"
+          }
+        ]
+      },
+      {
+        "id": 10257,
+        "name": "maushold-family-of-three",
+        "pokemon_species_id": 925,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 1,
+              "name": "normal"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10257.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10257.png"
+          }
+        ]
+      },
+      {
+        "id": 10258,
+        "name": "tatsugiri-droopy",
+        "pokemon_species_id": 978,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 11,
+              "name": "water"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10258.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10258.png"
+          }
+        ]
+      },
+      {
+        "id": 10259,
+        "name": "tatsugiri-stretchy",
+        "pokemon_species_id": 978,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 11,
+              "name": "water"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10259.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10259.png"
+          }
+        ]
+      },
+      {
+        "id": 10260,
+        "name": "squawkabilly-blue-plumage",
+        "pokemon_species_id": 931,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 1,
+              "name": "normal"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 3,
+              "name": "flying"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10260.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10260.png"
+          }
+        ]
+      },
+      {
+        "id": 10261,
+        "name": "squawkabilly-yellow-plumage",
+        "pokemon_species_id": 931,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 1,
+              "name": "normal"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 3,
+              "name": "flying"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10261.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10261.png"
+          }
+        ]
+      },
+      {
+        "id": 10262,
+        "name": "squawkabilly-white-plumage",
+        "pokemon_species_id": 931,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 1,
+              "name": "normal"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 3,
+              "name": "flying"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10262.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10262.png"
+          }
+        ]
+      },
+      {
+        "id": 10263,
+        "name": "gimmighoul-roaming",
+        "pokemon_species_id": 999,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 8,
+              "name": "ghost"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10263.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10263.png"
+          }
+        ]
+      },
+      {
+        "id": 10264,
+        "name": "koraidon-limited-build",
+        "pokemon_species_id": 1007,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": null,
+            "sprite": null
+          }
+        ]
+      },
+      {
+        "id": 10265,
+        "name": "koraidon-sprinting-build",
+        "pokemon_species_id": 1007,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10265.png",
+            "sprite": null
+          }
+        ]
+      },
+      {
+        "id": 10266,
+        "name": "koraidon-swimming-build",
+        "pokemon_species_id": 1007,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": null,
+            "sprite": null
+          }
+        ]
+      },
+      {
+        "id": 10267,
+        "name": "koraidon-gliding-build",
+        "pokemon_species_id": 1007,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10267.png",
+            "sprite": null
+          }
+        ]
+      },
+      {
+        "id": 10268,
+        "name": "miraidon-low-power-mode",
+        "pokemon_species_id": 1008,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 13,
+              "name": "electric"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": null,
+            "sprite": null
+          }
+        ]
+      },
+      {
+        "id": 10269,
+        "name": "miraidon-drive-mode",
+        "pokemon_species_id": 1008,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 13,
+              "name": "electric"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10269.png",
+            "sprite": null
+          }
+        ]
+      },
+      {
+        "id": 10270,
+        "name": "miraidon-aquatic-mode",
+        "pokemon_species_id": 1008,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 13,
+              "name": "electric"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": null,
+            "sprite": null
+          }
+        ]
+      },
+      {
+        "id": 10271,
+        "name": "miraidon-glide-mode",
+        "pokemon_species_id": 1008,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 13,
+              "name": "electric"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10271.png",
+            "sprite": null
+          }
+        ]
+      },
+      {
+        "id": 10272,
+        "name": "ursaluna-bloodmoon",
+        "pokemon_species_id": 901,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 8
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 5,
+              "name": "ground"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 1,
+              "name": "normal"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10272.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10272.png"
+          }
+        ]
+      },
+      {
+        "id": 10273,
+        "name": "ogerpon-wellspring-mask",
+        "pokemon_species_id": 1017,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 12,
+              "name": "grass"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 11,
+              "name": "water"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10273.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10273.png"
+          }
+        ]
+      },
+      {
+        "id": 10274,
+        "name": "ogerpon-hearthflame-mask",
+        "pokemon_species_id": 1017,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 12,
+              "name": "grass"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 10,
+              "name": "fire"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10274.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10274.png"
+          }
+        ]
+      },
+      {
+        "id": 10275,
+        "name": "ogerpon-cornerstone-mask",
+        "pokemon_species_id": 1017,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 12,
+              "name": "grass"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 6,
+              "name": "rock"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10275.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10275.png"
+          }
+        ]
+      },
+      {
+        "id": 10276,
+        "name": "terapagos-terastal",
+        "pokemon_species_id": 1024,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 1,
+              "name": "normal"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10276.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10276.png"
+          }
+        ]
+      },
+      {
+        "id": 10277,
+        "name": "terapagos-stellar",
+        "pokemon_species_id": 1024,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 1,
+              "name": "normal"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10277.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10277.png"
+          }
+        ]
+      },
+      {
+        "id": 10278,
+        "name": "clefable-mega",
+        "pokemon_species_id": 36,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 1
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 18,
+              "name": "fairy"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 3,
+              "name": "flying"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10278.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10278.png"
+          }
+        ]
+      },
+      {
+        "id": 10279,
+        "name": "victreebel-mega",
+        "pokemon_species_id": 71,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 1
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 12,
+              "name": "grass"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 4,
+              "name": "poison"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10279.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10279.png"
+          }
+        ]
+      },
+      {
+        "id": 10280,
+        "name": "starmie-mega",
+        "pokemon_species_id": 121,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 1
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 11,
+              "name": "water"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 14,
+              "name": "psychic"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10280.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10280.png"
+          }
+        ]
+      },
+      {
+        "id": 10281,
+        "name": "dragonite-mega",
+        "pokemon_species_id": 149,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 1
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 3,
+              "name": "flying"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10281.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10281.png"
+          }
+        ]
+      },
+      {
+        "id": 10282,
+        "name": "meganium-mega",
+        "pokemon_species_id": 154,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 2
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 12,
+              "name": "grass"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 18,
+              "name": "fairy"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10282.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10282.png"
+          }
+        ]
+      },
+      {
+        "id": 10283,
+        "name": "feraligatr-mega",
+        "pokemon_species_id": 160,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 2
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 11,
+              "name": "water"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10283.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10283.png"
+          }
+        ]
+      },
+      {
+        "id": 10284,
+        "name": "skarmory-mega",
+        "pokemon_species_id": 227,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 2
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 9,
+              "name": "steel"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 3,
+              "name": "flying"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10284.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10284.png"
+          }
+        ]
+      },
+      {
+        "id": 10285,
+        "name": "froslass-mega",
+        "pokemon_species_id": 478,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 4
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 15,
+              "name": "ice"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 8,
+              "name": "ghost"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10285.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10285.png"
+          }
+        ]
+      },
+      {
+        "id": 10286,
+        "name": "emboar-mega",
+        "pokemon_species_id": 500,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 5
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 10,
+              "name": "fire"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10286.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10286.png"
+          }
+        ]
+      },
+      {
+        "id": 10287,
+        "name": "excadrill-mega",
+        "pokemon_species_id": 530,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 5
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 5,
+              "name": "ground"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 9,
+              "name": "steel"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10287.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10287.png"
+          }
+        ]
+      },
+      {
+        "id": 10288,
+        "name": "scolipede-mega",
+        "pokemon_species_id": 545,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 5
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 7,
+              "name": "bug"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 4,
+              "name": "poison"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10288.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10288.png"
+          }
+        ]
+      },
+      {
+        "id": 10289,
+        "name": "scrafty-mega",
+        "pokemon_species_id": 560,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 5
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 17,
+              "name": "dark"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10289.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10289.png"
+          }
+        ]
+      },
+      {
+        "id": 10290,
+        "name": "eelektross-mega",
+        "pokemon_species_id": 604,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 5
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 13,
+              "name": "electric"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10290.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10290.png"
+          }
+        ]
+      },
+      {
+        "id": 10291,
+        "name": "chandelure-mega",
+        "pokemon_species_id": 609,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 5
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 8,
+              "name": "ghost"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 10,
+              "name": "fire"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10291.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10291.png"
+          }
+        ]
+      },
+      {
+        "id": 10292,
+        "name": "chesnaught-mega",
+        "pokemon_species_id": 652,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 12,
+              "name": "grass"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10292.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10292.png"
+          }
+        ]
+      },
+      {
+        "id": 10293,
+        "name": "delphox-mega",
+        "pokemon_species_id": 655,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 10,
+              "name": "fire"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 14,
+              "name": "psychic"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10293.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10293.png"
+          }
+        ]
+      },
+      {
+        "id": 10294,
+        "name": "greninja-mega",
+        "pokemon_species_id": 658,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 11,
+              "name": "water"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 17,
+              "name": "dark"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10294.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10294.png"
+          }
+        ]
+      },
+      {
+        "id": 10295,
+        "name": "pyroar-mega",
+        "pokemon_species_id": 668,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 10,
+              "name": "fire"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 1,
+              "name": "normal"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10295.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10295.png"
+          }
+        ]
+      },
+      {
+        "id": 10296,
+        "name": "floette-mega",
+        "pokemon_species_id": 670,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 18,
+              "name": "fairy"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10296.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10296.png"
+          }
+        ]
+      },
+      {
+        "id": 10297,
+        "name": "malamar-mega",
+        "pokemon_species_id": 687,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 17,
+              "name": "dark"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 14,
+              "name": "psychic"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10297.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10297.png"
+          }
+        ]
+      },
+      {
+        "id": 10298,
+        "name": "barbaracle-mega",
+        "pokemon_species_id": 689,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 6,
+              "name": "rock"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10298.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10298.png"
+          }
+        ]
+      },
+      {
+        "id": 10299,
+        "name": "dragalge-mega",
+        "pokemon_species_id": 691,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 4,
+              "name": "poison"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10299.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10299.png"
+          }
+        ]
+      },
+      {
+        "id": 10300,
+        "name": "hawlucha-mega",
+        "pokemon_species_id": 701,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 3,
+              "name": "flying"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10300.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10300.png"
+          }
+        ]
+      },
+      {
+        "id": 10301,
+        "name": "zygarde-mega",
+        "pokemon_species_id": 718,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 5,
+              "name": "ground"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10301.png",
+            "sprite": null
+          }
+        ]
+      },
+      {
+        "id": 10302,
+        "name": "drampa-mega",
+        "pokemon_species_id": 780,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 7
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 1,
+              "name": "normal"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10302.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10302.png"
+          }
+        ]
+      },
+      {
+        "id": 10303,
+        "name": "falinks-mega",
+        "pokemon_species_id": 870,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 8
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10303.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10303.png"
+          }
+        ]
+      },
+      {
+        "id": 10304,
+        "name": "raichu-mega-x",
+        "pokemon_species_id": 26,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 1
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 13,
+              "name": "electric"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10304.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10304.png"
+          }
+        ]
+      },
+      {
+        "id": 10305,
+        "name": "raichu-mega-y",
+        "pokemon_species_id": 26,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 1
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 13,
+              "name": "electric"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10305.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10305.png"
+          }
+        ]
+      },
+      {
+        "id": 10306,
+        "name": "chimecho-mega",
+        "pokemon_species_id": 358,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 3
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 14,
+              "name": "psychic"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 9,
+              "name": "steel"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10306.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10306.png"
+          }
+        ]
+      },
+      {
+        "id": 10307,
+        "name": "absol-mega-z",
+        "pokemon_species_id": 359,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 3
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 17,
+              "name": "dark"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 8,
+              "name": "ghost"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10307.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10307.png"
+          }
+        ]
+      },
+      {
+        "id": 10308,
+        "name": "staraptor-mega",
+        "pokemon_species_id": 398,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 4
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 3,
+              "name": "flying"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10308.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10308.png"
+          }
+        ]
+      },
+      {
+        "id": 10309,
+        "name": "garchomp-mega-z",
+        "pokemon_species_id": 445,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 4
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10309.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10309.png"
+          }
+        ]
+      },
+      {
+        "id": 10310,
+        "name": "lucario-mega-z",
+        "pokemon_species_id": 448,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 4
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 9,
+              "name": "steel"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10310.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10310.png"
+          }
+        ]
+      },
+      {
+        "id": 10311,
+        "name": "heatran-mega",
+        "pokemon_species_id": 485,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 4
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 10,
+              "name": "fire"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 9,
+              "name": "steel"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10311.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10311.png"
+          }
+        ]
+      },
+      {
+        "id": 10312,
+        "name": "darkrai-mega",
+        "pokemon_species_id": 491,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 4
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 17,
+              "name": "dark"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10312.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10312.png"
+          }
+        ]
+      },
+      {
+        "id": 10313,
+        "name": "golurk-mega",
+        "pokemon_species_id": 623,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 5
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 5,
+              "name": "ground"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 8,
+              "name": "ghost"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10313.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10313.png"
+          }
+        ]
+      },
+      {
+        "id": 10314,
+        "name": "meowstic-male-mega",
+        "pokemon_species_id": 678,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 14,
+              "name": "psychic"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10314.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10314.png"
+          }
+        ]
+      },
+      {
+        "id": 10315,
+        "name": "crabominable-mega",
+        "pokemon_species_id": 740,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 7
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 2,
+              "name": "fighting"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 15,
+              "name": "ice"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10315.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10315.png"
+          }
+        ]
+      },
+      {
+        "id": 10316,
+        "name": "golisopod-mega",
+        "pokemon_species_id": 768,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 7
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 7,
+              "name": "bug"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 9,
+              "name": "steel"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10316.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10316.png"
+          }
+        ]
+      },
+      {
+        "id": 10317,
+        "name": "magearna-mega",
+        "pokemon_species_id": 801,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 7
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 9,
+              "name": "steel"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 18,
+              "name": "fairy"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10317.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10317.png"
+          }
+        ]
+      },
+      {
+        "id": 10318,
+        "name": "magearna-original-mega",
+        "pokemon_species_id": 801,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 7
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 9,
+              "name": "steel"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 18,
+              "name": "fairy"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10318.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10318.png"
+          }
+        ]
+      },
+      {
+        "id": 10319,
+        "name": "zeraora-mega",
+        "pokemon_species_id": 807,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 7
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 13,
+              "name": "electric"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10319.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10319.png"
+          }
+        ]
+      },
+      {
+        "id": 10320,
+        "name": "scovillain-mega",
+        "pokemon_species_id": 952,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 12,
+              "name": "grass"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 10,
+              "name": "fire"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10320.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10320.png"
+          }
+        ]
+      },
+      {
+        "id": 10321,
+        "name": "glimmora-mega",
+        "pokemon_species_id": 970,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 6,
+              "name": "rock"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 4,
+              "name": "poison"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10321.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10321.png"
+          }
+        ]
+      },
+      {
+        "id": 10322,
+        "name": "tatsugiri-curly-mega",
+        "pokemon_species_id": 978,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 11,
+              "name": "water"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10322.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10322.png"
+          }
+        ]
+      },
+      {
+        "id": 10323,
+        "name": "tatsugiri-droopy-mega",
+        "pokemon_species_id": 978,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 11,
+              "name": "water"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10323.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10323.png"
+          }
+        ]
+      },
+      {
+        "id": 10324,
+        "name": "tatsugiri-stretchy-mega",
+        "pokemon_species_id": 978,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 11,
+              "name": "water"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10324.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10324.png"
+          }
+        ]
+      },
+      {
+        "id": 10325,
+        "name": "baxcalibur-mega",
+        "pokemon_species_id": 998,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 9
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 16,
+              "name": "dragon"
+            }
+          },
+          {
+            "slot": 2,
+            "type": {
+              "id": 15,
+              "name": "ice"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10325.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10325.png"
+          }
+        ]
+      },
+      {
+        "id": 10326,
+        "name": "meowstic-female-mega",
+        "pokemon_species_id": 678,
+        "is_default": false,
+        "pokemonspecy": {
+          "generation_id": 6
+        },
+        "pokemontypes": [
+          {
+            "slot": 1,
+            "type": {
+              "id": 14,
+              "name": "psychic"
+            }
+          }
+        ],
+        "pokemonsprites": [
+          {
+            "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10326.png",
+            "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10326.png"
+          }
+        ]
+      }
+    ],
+    "pokemon_aggregate": {
+      "aggregate": {
+        "count": 1351
+      }
+    }
+  }
+}
