@@ -44,8 +44,9 @@ class SyncCoordinator {
   }
 
   Future<void> _run() async {
-    var offset = await _startOffset();
-    var total = await _markStarted();
+    final resume = await _begin();
+    var offset = resume.offset;
+    var total = resume.totalCount;
 
     while (total == null || offset < total) {
       final page = await _remote.fetchCatalogPage(
@@ -67,31 +68,39 @@ class SyncCoordinator {
     );
   }
 
-  /// Si la última sincronización quedó a medias, sigue desde su cursor
-  /// (PS-07); si terminó o nunca se hizo, empieza desde 0.
-  Future<int> _startOffset() async {
+  /// Decide desde dónde empezar y lo deja escrito en `sync_metadata` (PS-07).
+  ///
+  /// - Nunca se sincronizó, o la última terminó (`completedAt` no nulo):
+  ///   empieza de 0 con un `startedAt` nuevo. Es una pasada completa que
+  ///   actualiza por upsert lo que ya había.
+  /// - La última quedó a medias (`completedAt` nulo): sigue desde
+  ///   `cursorOffset` y conserva el `startedAt` original, así en el
+  ///   Database Inspector se ve que es la misma sincronización retomada.
+  ///
+  /// Como el cursor se guarda en la misma transacción que su página, nunca
+  /// apunta más allá de lo guardado: cerrar la app o perder la red a mitad
+  /// de una página solo obliga a repetir esa página.
+  Future<_Resume> _begin() async {
     final meta = await _readMetadata();
-    if (meta == null || meta.completedAt != null) return 0;
-    return meta.cursorOffset;
-  }
+    final resuming = meta != null && meta.completedAt == null;
 
-  /// Marca el inicio y devuelve el total conocido, si lo hay.
-  Future<int?> _markStarted() async {
-    final meta = await _readMetadata();
-    final restart = meta == null || meta.completedAt != null;
+    if (resuming) {
+      return _Resume(offset: meta.cursorOffset, totalCount: meta.totalCount);
+    }
+
     await _write(
       () => _db
           .into(_db.syncMetadataEntries)
           .insertOnConflictUpdate(
             SyncMetadataEntriesCompanion.insert(
               resource: catalogResource,
-              cursorOffset: restart ? const Value(0) : const Value.absent(),
+              cursorOffset: const Value(0),
               startedAt: Value(_now()),
               completedAt: const Value(null),
             ),
           ),
     );
-    return meta?.totalCount;
+    return _Resume(offset: 0, totalCount: meta?.totalCount);
   }
 
   Future<void> _savePage(
@@ -142,4 +151,14 @@ class SyncCoordinator {
   }
 
   static DateTime _now() => DateTime.now();
+}
+
+/// Punto de partida de una sincronización.
+class _Resume {
+  const _Resume({required this.offset, this.totalCount});
+
+  final int offset;
+
+  /// Total conocido de la vez anterior; se actualiza con cada página.
+  final int? totalCount;
 }

@@ -142,6 +142,83 @@ void main() {
     },
   );
 
+  group('reanudar desde cursor_offset (PS-07)', () {
+    Failure? Function(int) cut(int at) =>
+        (offset) => offset == at ? const NetworkFailure('corte') : null;
+
+    test('tras cerrar y reabrir la app, sigue desde el cursor', () async {
+      remote.failAt = cut(100);
+      await expectLater(sync.syncCatalog(), throwsA(isA<NetworkFailure>()));
+
+      // «Reiniciar la app»: otra instancia del coordinador, misma base.
+      final afterRestart = SyncCoordinator(database: db, remote: remote);
+      remote
+        ..failAt = null
+        ..requests.clear();
+      await afterRestart.syncCatalog();
+
+      expect(remote.requests, [100, 200]);
+      expect(await count(db.pokemonEntries), 250);
+    });
+
+    test('al reanudar conserva el startedAt original', () async {
+      remote.failAt = cut(200);
+      await expectLater(sync.syncCatalog(), throwsA(isA<Failure>()));
+      final before = await metadata();
+
+      remote.failAt = null;
+      await sync.syncCatalog();
+      final after = await metadata();
+
+      expect(after.startedAt, before.startedAt);
+      expect(after.completedAt, isNotNull);
+    });
+
+    test('varios cortes seguidos no repiten páginas ya guardadas', () async {
+      for (final at in [100, 200]) {
+        remote.failAt = cut(at);
+        await expectLater(sync.syncCatalog(), throwsA(isA<Failure>()));
+      }
+      remote.failAt = null;
+      await sync.syncCatalog();
+
+      // 0 ok, 100 falla · 100 ok, 200 falla · 200 ok.
+      expect(remote.requests, [0, 100, 100, 200, 200]);
+      expect(await count(db.pokemonEntries), 250);
+    });
+
+    test('corte después de la última página: solo marca el final', () async {
+      await db
+          .into(db.syncMetadataEntries)
+          .insert(
+            SyncMetadataEntriesCompanion.insert(
+              resource: SyncCoordinator.catalogResource,
+              cursorOffset: const Value(250),
+              totalCount: const Value(250),
+              startedAt: Value(DateTime(2026, 11, 1)),
+            ),
+          );
+
+      await sync.syncCatalog();
+
+      expect(remote.requests, isEmpty);
+      expect((await metadata()).completedAt, isNotNull);
+    });
+
+    test('una pasada completa empieza de 0 con startedAt nuevo', () async {
+      await sync.syncCatalog();
+      final first = await metadata();
+
+      remote.requests.clear();
+      await sync.syncCatalog();
+      final second = await metadata();
+
+      expect(remote.requests.first, 0);
+      expect(second.startedAt!.isBefore(first.startedAt!), isFalse);
+      expect(second.completedAt, isNotNull);
+    });
+  });
+
   test('si cambian los tipos de un Pokémon, no quedan slots viejos', () async {
     remote.typesFor = (_) => const [
       PokemonTypeSlotDto(slot: 1, typeId: 12, typeName: 'grass'),
