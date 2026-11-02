@@ -3,10 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../domain/repositories/pokemon_repository.dart';
 import 'local/pokemon_dao.dart';
+import 'remote/pokemon_remote_data_source.dart';
 
 /// DAO del catálogo, colgado de la base compartida.
 final pokemonDaoProvider = Provider<PokemonDao>(
   (ref) => ref.watch(appDatabaseProvider).pokemonDao,
+);
+
+/// Fuente remota de PokeAPI sobre el Dio compartido (OF-01).
+final pokemonRemoteDataSourceProvider = Provider<PokemonRemoteDataSource>(
+  (ref) => PokemonRemoteDataSource(ref.watch(dioProvider)),
 );
 
 /// Repositorio de Pokémon (RNF-MAN-03). La UI depende de este provider y del
