@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../domain/repositories/pokemon_repository.dart';
 import 'local/pokemon_dao.dart';
+import 'pokemon_repository_impl.dart';
 import 'remote/pokemon_remote_data_source.dart';
 import 'sync/sync_coordinator.dart';
 
@@ -27,9 +28,10 @@ final syncCoordinatorProvider = Provider<SyncCoordinator>(
 
 /// Repositorio de Pokémon (RNF-MAN-03). La UI depende de este provider y del
 /// contrato [PokemonRepository], nunca de la implementación concreta.
-final pokemonRepositoryProvider = Provider<PokemonRepository>((ref) {
-  // TODO(OF-18): devolver la implementación de `data/` cuando exista, p. ej.
-  // PokemonRepositoryImpl(dao: ref.watch(pokemonDaoProvider),
-  //                       dio: ref.watch(dioProvider)).
-  throw UnimplementedError('PokemonRepository todavía no tiene implementación');
-});
+final pokemonRepositoryProvider = Provider<PokemonRepository>(
+  (ref) => PokemonRepositoryImpl(
+    dao: ref.watch(pokemonDaoProvider),
+    remote: ref.watch(pokemonRemoteDataSourceProvider),
+    sync: ref.watch(syncCoordinatorProvider),
+  ),
+);

@@ -22,25 +22,33 @@ class PokemonDao extends DatabaseAccessor<AppDatabase> with _$PokemonDaoMixin {
   /// Devuelve un [Stream]: Drift vuelve a emitir cada vez que cambia alguna
   /// de las tres tablas, así la lista se actualiza sola mientras la
   /// sincronización escribe páginas, sin que la UI tenga que recargar.
-  Stream<List<CatalogEntry>> watchCatalog() {
-    // LEFT JOIN para que un Pokémon sin tipos guardados no desaparezca.
-    final query =
-        select(pokemonEntries).join([
-          leftOuterJoin(
-            pokemonTypeEntries,
-            pokemonTypeEntries.pokemonId.equalsExp(pokemonEntries.id),
-          ),
-          leftOuterJoin(
-            typeEntries,
-            typeEntries.id.equalsExp(pokemonTypeEntries.typeId),
-          ),
-        ])..orderBy([
-          OrderingTerm.asc(pokemonEntries.dexNumber),
-          OrderingTerm.asc(pokemonEntries.id),
-          OrderingTerm.asc(pokemonTypeEntries.slot),
-        ]);
+  Stream<List<CatalogEntry>> watchCatalog() =>
+      _withTypes().watch().map(_groupByPokemon);
 
-    return query.watch().map(_groupByPokemon);
+  /// Un Pokémon con sus tipos, o `null` si no está guardado.
+  Future<CatalogEntry?> getEntry(int id) async {
+    final query = _withTypes()..where(pokemonEntries.id.equals(id));
+    final entries = _groupByPokemon(await query.get());
+    return entries.isEmpty ? null : entries.single;
+  }
+
+  /// Pokémon con sus tipos, una fila por par Pokémon–tipo.
+  JoinedSelectStatement<HasResultSet, dynamic> _withTypes() {
+    // LEFT JOIN para que un Pokémon sin tipos guardados no desaparezca.
+    return select(pokemonEntries).join([
+      leftOuterJoin(
+        pokemonTypeEntries,
+        pokemonTypeEntries.pokemonId.equalsExp(pokemonEntries.id),
+      ),
+      leftOuterJoin(
+        typeEntries,
+        typeEntries.id.equalsExp(pokemonTypeEntries.typeId),
+      ),
+    ])..orderBy([
+      OrderingTerm.asc(pokemonEntries.dexNumber),
+      OrderingTerm.asc(pokemonEntries.id),
+      OrderingTerm.asc(pokemonTypeEntries.slot),
+    ]);
   }
 
   /// El JOIN da una fila por cada par Pokémon–tipo; aquí se juntan en una
