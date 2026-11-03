@@ -1,0 +1,164 @@
+import 'package:drift/drift.dart';
+
+import '../../../../core/database/app_database.dart';
+import '../../domain/failures/failure.dart';
+import '../mappers/pokemon_mapper.dart';
+import '../remote/dtos/catalog_page_dto.dart';
+import '../remote/pokemon_remote_data_source.dart';
+
+/// Descarga el catálogo de PokeAPI y lo guarda en la base local (OF-02).
+///
+/// - Páginas de [pageSize] (100 por defecto) ordenadas por id (OF-13).
+/// - Una transacción por página: los Pokémon, sus tipos y el cursor de
+///   `sync_metadata` se guardan juntos o no se guarda nada. Si la red se
+///   corta en la página 7, las 6 anteriores quedan completas y el cursor
+///   apunta a la 7.
+/// - Upsert por id (RNF-RES-04): sincronizar varias veces no duplica filas.
+/// - Single-flight (RNF-RES-03): si ya hay una sincronización en curso, una
+///   segunda llamada recibe el mismo `Future` en vez de lanzar otra.
+///
+/// Errores: termina con el [Failure] de la fuente remota, o con
+/// [StorageFailure] si falla Drift.
+class SyncCoordinator {
+  SyncCoordinator({
+    required AppDatabase database,
+    required this._remote,
+    this.pageSize = 100,
+  }) : _db = database;
+
+  /// Clave de la fila del catálogo en `sync_metadata`.
+  static const catalogResource = 'catalog';
+
+  final AppDatabase _db;
+  final PokemonRemoteDataSource _remote;
+  final int pageSize;
+
+  Future<void>? _inFlight;
+
+  /// `true` mientras hay una sincronización en curso.
+  bool get isSyncing => _inFlight != null;
+
+  /// Sincroniza el catálogo. Llamadas concurrentes comparten el mismo Future.
+  Future<void> syncCatalog() {
+    return _inFlight ??= _run().whenComplete(() => _inFlight = null);
+  }
+
+  Future<void> _run() async {
+    final resume = await _begin();
+    var offset = resume.offset;
+    var total = resume.totalCount;
+
+    while (total == null || offset < total) {
+      final page = await _remote.fetchCatalogPage(
+        limit: pageSize,
+        offset: offset,
+      );
+      total = page.totalCount;
+      if (page.pokemon.isEmpty) break;
+
+      offset += page.pokemon.length;
+      await _savePage(page.pokemon, nextOffset: offset, totalCount: total);
+    }
+
+    await _write(
+      () =>
+          (_db.update(_db.syncMetadataEntries)
+                ..where((m) => m.resource.equals(catalogResource)))
+              .write(SyncMetadataEntriesCompanion(completedAt: Value(_now()))),
+    );
+  }
+
+  /// Decide desde dónde empezar y lo deja escrito en `sync_metadata` (PS-07).
+  ///
+  /// - Nunca se sincronizó, o la última terminó (`completedAt` no nulo):
+  ///   empieza de 0 con un `startedAt` nuevo. Es una pasada completa que
+  ///   actualiza por upsert lo que ya había.
+  /// - La última quedó a medias (`completedAt` nulo): sigue desde
+  ///   `cursorOffset` y conserva el `startedAt` original, así en el
+  ///   Database Inspector se ve que es la misma sincronización retomada.
+  ///
+  /// Como el cursor se guarda en la misma transacción que su página, nunca
+  /// apunta más allá de lo guardado: cerrar la app o perder la red a mitad
+  /// de una página solo obliga a repetir esa página.
+  Future<_Resume> _begin() async {
+    final meta = await _readMetadata();
+    final resuming = meta != null && meta.completedAt == null;
+
+    if (resuming) {
+      return _Resume(offset: meta.cursorOffset, totalCount: meta.totalCount);
+    }
+
+    await _write(
+      () => _db
+          .into(_db.syncMetadataEntries)
+          .insertOnConflictUpdate(
+            SyncMetadataEntriesCompanion.insert(
+              resource: catalogResource,
+              cursorOffset: const Value(0),
+              startedAt: Value(_now()),
+              completedAt: const Value(null),
+            ),
+          ),
+    );
+    return _Resume(offset: 0, totalCount: meta?.totalCount);
+  }
+
+  Future<void> _savePage(
+    List<PokemonDto> dtos, {
+    required int nextOffset,
+    required int totalCount,
+  }) {
+    final rows = PokemonMapper.toRows(dtos);
+    final ids = [for (final p in rows.pokemon) p.id.value];
+
+    return _write(
+      () => _db.transaction(() async {
+        await _db.batch((b) {
+          b.insertAllOnConflictUpdate(_db.typeEntries, rows.types);
+          b.insertAllOnConflictUpdate(_db.pokemonEntries, rows.pokemon);
+          // Se reemplazan los tipos de cada Pokémon de la página: si uno pasó
+          // de dos tipos a uno, el slot 2 viejo no debe quedar.
+          b.deleteWhere(_db.pokemonTypeEntries, (t) => t.pokemonId.isIn(ids));
+          b.insertAll(_db.pokemonTypeEntries, rows.pokemonTypes);
+        });
+        await (_db.update(
+          _db.syncMetadataEntries,
+        )..where((m) => m.resource.equals(catalogResource))).write(
+          SyncMetadataEntriesCompanion(
+            cursorOffset: Value(nextOffset),
+            totalCount: Value(totalCount),
+          ),
+        );
+      }),
+    );
+  }
+
+  Future<SyncMetadataRow?> _readMetadata() => _write(
+    () => (_db.select(
+      _db.syncMetadataEntries,
+    )..where((m) => m.resource.equals(catalogResource))).getSingleOrNull(),
+  );
+
+  /// Traduce cualquier error de Drift a [StorageFailure].
+  static Future<T> _write<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on Failure {
+      rethrow;
+    } catch (e) {
+      throw StorageFailure('No se pudo guardar el catálogo', cause: e);
+    }
+  }
+
+  static DateTime _now() => DateTime.now();
+}
+
+/// Punto de partida de una sincronización.
+class _Resume {
+  const _Resume({required this.offset, this.totalCount});
+
+  final int offset;
+
+  /// Total conocido de la vez anterior; se actualiza con cada página.
+  final int? totalCount;
+}

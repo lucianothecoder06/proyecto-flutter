@@ -1,0 +1,162 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pokedex/core/network/request_log_interceptor.dart';
+import 'package:pokedex/features/pokemon/data/remote/pokemon_remote_data_source.dart';
+import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
+
+/// Adaptador falso: en vez de salir a la red, responde lo que diga [handler].
+class FakeAdapter implements HttpClientAdapter {
+  FakeAdapter(this.handler);
+
+  final Future<ResponseBody> Function(RequestOptions options) handler;
+  final requests = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    requests.add(options);
+    return handler(options);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody jsonBody(String body, {int status = 200}) =>
+    ResponseBody.fromString(
+      body,
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+
+void main() {
+  late List<String> logs;
+
+  PokemonRemoteDataSource sourceWith(FakeAdapter adapter) {
+    final dio = Dio(BaseOptions(contentType: Headers.jsonContentType))
+      ..httpClientAdapter = adapter
+      ..interceptors.add(RequestLogInterceptor(log: logs.add));
+    return PokemonRemoteDataSource(dio);
+  }
+
+  setUp(() => logs = []);
+
+  test('fetchCatalogPage envía la consulta con limit y offset', () async {
+    final fixture = File('test/fixtures/catalog_page_first.json')
+        .readAsStringSync();
+    final adapter = FakeAdapter((_) async => jsonBody(fixture));
+
+    final page = await sourceWith(adapter)
+        .fetchCatalogPage(limit: 20, offset: 0);
+
+    expect(page.pokemon, hasLength(20));
+    expect(page.totalCount, 1351);
+
+    final sent = adapter.requests.single;
+    expect(sent.method, 'POST');
+    expect(sent.uri.toString(), 'https://graphql.pokeapi.co/v1beta2');
+    final body = sent.data as Map<String, dynamic>;
+    expect(body['operationName'], 'CatalogPage');
+    expect(body['variables'], {'limit': 20, 'offset': 0});
+  });
+
+  test('el interceptor registra la consulta por su nombre', () async {
+    final adapter = FakeAdapter(
+      (_) async => jsonBody('{"data":{"pokemon":[{"id":1}]}}'),
+    );
+
+    await sourceWith(adapter).checkHealth();
+
+    expect(logs.single, startsWith('POST Health → 200 en '));
+  });
+
+  test('errors de GraphQL → ServerFailure con el mensaje', () async {
+    final adapter = FakeAdapter(
+      (_) async => jsonBody('{"errors":[{"message":"field not found"}]}'),
+    );
+
+    expect(
+      sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
+      throwsA(
+        isA<ServerFailure>().having(
+          (f) => f.message,
+          'message',
+          contains('field not found'),
+        ),
+      ),
+    );
+  });
+
+  test('HTTP 503 → ServerFailure con el código', () async {
+    final adapter = FakeAdapter((_) async => jsonBody('{}', status: 503));
+
+    expect(
+      sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
+      throwsA(isA<ServerFailure>().having((f) => f.statusCode, 'status', 503)),
+    );
+  });
+
+  test('tiempo agotado → NetworkFailure y queda en el log', () async {
+    final adapter = FakeAdapter(
+      (options) async => throw DioException.receiveTimeout(
+        timeout: const Duration(seconds: 10),
+        requestOptions: options,
+      ),
+    );
+
+    await expectLater(
+      sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
+      throwsA(isA<NetworkFailure>()),
+    );
+    expect(logs.single, contains('CatalogPage ✗ receiveTimeout'));
+  });
+
+  test('sin conexión → NetworkFailure', () async {
+    final adapter = FakeAdapter(
+      (options) async => throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'Failed host lookup',
+      ),
+    );
+
+    expect(
+      sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
+      throwsA(isA<NetworkFailure>()),
+    );
+  });
+
+  test('JSON con otra forma → ParsingFailure', () async {
+    final adapter = FakeAdapter(
+      (_) async => jsonBody(
+        jsonEncode({
+          'data': {'pokemon': 'nope'},
+        }),
+      ),
+    );
+
+    expect(
+      sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
+      throwsA(isA<ParsingFailure>()),
+    );
+  });
+
+  test('checkHealth devuelve false en vez de lanzar', () async {
+    final adapter = FakeAdapter(
+      (options) async => throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'offline',
+      ),
+    );
+
+    expect(await sourceWith(adapter).checkHealth(), isFalse);
+  });
+}
