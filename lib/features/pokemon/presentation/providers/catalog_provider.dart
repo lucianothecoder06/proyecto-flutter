@@ -13,3 +13,13 @@ final catalogProvider = StreamProvider<List<Pokemon>>(
   (ref) => ref.watch(pokemonRepositoryProvider).watchCatalog(),
   retry: (_, _) => null,
 );
+
+/// Descarga del catálogo, lanzada al abrir [CatalogPage]. Mientras corre, las
+/// páginas ya guardadas aparecen solas en [catalogProvider].
+///
+/// Termina con el `Failure` de la sincronización; «Reintentar» hace
+/// `ref.invalidate(catalogSyncProvider)` y la retoma desde el último offset.
+final catalogSyncProvider = FutureProvider<void>(
+  (ref) => ref.watch(pokemonRepositoryProvider).syncCatalog(),
+  retry: (_, _) => null,
+);

@@ -9,12 +9,15 @@ import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex/features/pokemon/presentation/pages/catalog_page.dart';
+import 'package:pokedex/features/pokemon/presentation/widgets/catalog_states.dart';
 
-/// Repositorio falso: cada llamada a [watchCatalog] cuenta y devuelve un
-/// stream que la prueba controla.
+/// Repositorio falso: la prueba controla el stream del catálogo y cuándo
+/// termina (o falla) cada sincronización.
 class FakePokemonRepository implements PokemonRepository {
   final controller = StreamController<List<Pokemon>>.broadcast();
   var watchCalls = 0;
+  var syncCalls = 0;
+  var _sync = Completer<void>();
 
   @override
   Stream<List<Pokemon>> watchCatalog() {
@@ -23,10 +26,17 @@ class FakePokemonRepository implements PokemonRepository {
   }
 
   @override
-  Future<Pokemon> getPokemon(int id) => throw UnimplementedError();
+  Future<void> syncCatalog() {
+    syncCalls++;
+    _sync = Completer<void>();
+    return _sync.future;
+  }
+
+  void completeSync() => _sync.complete();
+  void failSync(Failure failure) => _sync.completeError(failure);
 
   @override
-  Future<void> syncCatalog() => throw UnimplementedError();
+  Future<Pokemon> getPokemon(int id) => throw UnimplementedError();
 
   @override
   Future<bool> isServiceAvailable() async => true;
@@ -53,58 +63,134 @@ void main() {
     ),
   );
 
-  testWidgets('muestra un indicador mientras carga', (tester) async {
-    await pumpPage(tester);
+  group('carga', () {
+    testWidgets('muestra un indicador mientras lee la base', (tester) async {
+      await pumpPage(tester);
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets('con la base vacía, indica que está descargando', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      repository.controller.add([]);
+      await tester.pump();
+
+      expect(find.text('Descargando el catálogo…'), findsOneWidget);
+      expect(repository.syncCalls, 1);
+    });
   });
 
-  testWidgets('muestra el estado vacío si no hay Pokémon', (tester) async {
-    await pumpPage(tester);
-    repository.controller.add([]);
-    await tester.pump();
+  group('vacío', () {
+    testWidgets('si la descarga termina sin Pokémon', (tester) async {
+      await pumpPage(tester);
+      repository.controller.add([]);
+      repository.completeSync();
+      await tester.pump();
 
-    expect(find.text('Aún no hay Pokémon'), findsOneWidget);
+      expect(find.text('Aún no hay Pokémon'), findsOneWidget);
+    });
   });
 
-  testWidgets('pinta el catálogo con ListView.builder', (tester) async {
-    await pumpPage(tester);
-    repository.controller.add([pokemon(1, 'bulbasaur'), pokemon(2, 'ivysaur')]);
-    await tester.pump();
+  group('lista', () {
+    testWidgets('pinta el catálogo con ListView.builder', (tester) async {
+      await pumpPage(tester);
+      repository.controller.add([
+        pokemon(1, 'bulbasaur'),
+        pokemon(2, 'ivysaur'),
+      ]);
+      await tester.pump();
 
-    expect(find.byType(ListView), findsOneWidget);
-    expect(find.text('Bulbasaur'), findsOneWidget);
-    expect(find.text('#0002'), findsOneWidget);
+      expect(find.byType(ListView), findsOneWidget);
+      expect(find.text('Bulbasaur'), findsOneWidget);
+      expect(find.text('#0002'), findsOneWidget);
+    });
+
+    testWidgets('solo construye las filas visibles (RNF-REN-01)', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      repository.controller.add([
+        for (var i = 1; i <= 1000; i++) pokemon(i, 'pokemon$i'),
+      ]);
+      await tester.pump();
+
+      expect(find.text('Pokemon1'), findsOneWidget);
+      expect(find.text('Pokemon1000'), findsNothing);
+    });
+
+    testWidgets('las páginas aparecen mientras sigue la descarga', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      repository.controller.add([]);
+      await tester.pump();
+      repository.controller.add([pokemon(1, 'bulbasaur')]);
+      await tester.pump();
+
+      expect(find.text('Bulbasaur'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
   });
 
-  testWidgets('solo construye las filas visibles (RNF-REN-01)', (tester) async {
-    await pumpPage(tester);
-    repository.controller.add([
-      for (var i = 1; i <= 1000; i++) pokemon(i, 'pokemon$i'),
-    ]);
-    await tester.pump();
+  group('error', () {
+    testWidgets('falla la descarga con la base vacía: pantalla de error', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      repository.controller.add([]);
+      repository.failSync(const NetworkFailure('timeout'));
+      await tester.pump();
 
-    expect(find.text('Pokemon1'), findsOneWidget);
-    expect(find.text('Pokemon1000'), findsNothing);
-  });
+      expect(find.text('No se pudo cargar el catálogo'), findsOneWidget);
+      expect(find.text('Revisa tu conexión a internet.'), findsOneWidget);
 
-  testWidgets('el error muestra un mensaje y «Reintentar» vuelve a pedir', (
-    tester,
-  ) async {
-    await pumpPage(tester);
-    repository.controller.addError(const NetworkFailure('timeout'));
-    await tester.pump();
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
 
-    expect(find.text('No se pudo cargar el catálogo'), findsOneWidget);
-    expect(find.text('Revisa tu conexión a internet.'), findsOneWidget);
-    expect(repository.watchCalls, 1);
+      expect(repository.syncCalls, 2);
+      expect(find.text('Descargando el catálogo…'), findsOneWidget);
+    });
 
-    await tester.tap(find.text('Reintentar'));
-    await tester.pump();
-    repository.controller.add([pokemon(1, 'bulbasaur')]);
-    await tester.pump();
+    testWidgets('falla la descarga con datos guardados: aviso sobre la lista', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      repository.controller.add([pokemon(1, 'bulbasaur')]);
+      repository.failSync(const ServerFailure('500', statusCode: 500));
+      await tester.pump();
 
-    expect(repository.watchCalls, 2);
-    expect(find.text('Bulbasaur'), findsOneWidget);
+      expect(find.byType(CatalogSyncErrorBanner), findsOneWidget);
+      expect(find.text('Bulbasaur'), findsOneWidget);
+
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+
+      expect(repository.syncCalls, 2);
+      expect(find.byType(CatalogSyncErrorBanner), findsNothing);
+    });
+
+    testWidgets('falla la lectura de la base: «Reintentar» vuelve a leer', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      repository.controller.addError(const StorageFailure('disk I/O'));
+      await tester.pump();
+
+      expect(
+        find.text('No se pudo acceder a la base de datos del teléfono.'),
+        findsOneWidget,
+      );
+      expect(repository.watchCalls, 1);
+
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      repository.controller.add([pokemon(1, 'bulbasaur')]);
+      await tester.pump();
+
+      expect(repository.watchCalls, 2);
+      expect(find.text('Bulbasaur'), findsOneWidget);
+    });
   });
 }

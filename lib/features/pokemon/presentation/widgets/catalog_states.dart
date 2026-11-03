@@ -2,17 +2,40 @@ import 'package:flutter/material.dart';
 
 import '../../domain/failures/failure.dart';
 
-/// Mientras llega la primera emisión del catálogo.
+/// Texto para el usuario según el tipo de [Failure]; nunca el mensaje
+/// técnico, que solo sirve para los logs.
+String failureMessage(Object error) => switch (error) {
+  NetworkFailure() => 'Revisa tu conexión a internet.',
+  ServerFailure() => 'PokeAPI no responde ahora mismo.',
+  ParsingFailure() => 'Llegaron datos con un formato inesperado.',
+  StorageFailure() => 'No se pudo acceder a la base de datos del teléfono.',
+  NotFoundFailure() => 'No se encontró lo que buscabas.',
+  UnexpectedFailure() || _ => 'Ocurrió un error inesperado.',
+};
+
+/// Mientras llega la primera emisión del catálogo, o mientras se descarga
+/// la primera página con la base vacía.
 class CatalogLoading extends StatelessWidget {
-  const CatalogLoading({super.key});
+  const CatalogLoading({this.message, super.key});
+
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator());
+    final message = this.message;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          if (message != null) ...[const SizedBox(height: 16), Text(message)],
+        ],
+      ),
+    );
   }
 }
 
-/// La base local todavía no tiene Pokémon (aún no se ha sincronizado).
+/// La sincronización terminó y aun así no hay Pokémon en la base.
 class CatalogEmpty extends StatelessWidget {
   const CatalogEmpty({super.key});
 
@@ -21,12 +44,13 @@ class CatalogEmpty extends StatelessWidget {
     return const _CatalogMessage(
       icon: Icons.catching_pokemon,
       title: 'Aún no hay Pokémon',
-      message: 'El catálogo aparecerá aquí cuando termine de descargarse.',
+      message: 'PokeAPI no devolvió ningún Pokémon.',
     );
   }
 }
 
-/// Algo falló al leer el catálogo; [onRetry] vuelve a intentarlo.
+/// No hay nada que mostrar porque falló la lectura o la descarga del
+/// catálogo; [onRetry] vuelve a intentarlo.
 class CatalogError extends StatelessWidget {
   const CatalogError({required this.error, required this.onRetry, super.key});
 
@@ -38,7 +62,7 @@ class CatalogError extends StatelessWidget {
     return _CatalogMessage(
       icon: Icons.error_outline,
       title: 'No se pudo cargar el catálogo',
-      message: _messageFor(error),
+      message: failureMessage(error),
       action: FilledButton.icon(
         onPressed: onRetry,
         icon: const Icon(Icons.refresh),
@@ -46,17 +70,43 @@ class CatalogError extends StatelessWidget {
       ),
     );
   }
+}
 
-  /// Texto para el usuario según el tipo de [Failure]; nunca el mensaje
-  /// técnico, que solo sirve para los logs.
-  static String _messageFor(Object error) => switch (error) {
-    NetworkFailure() => 'Revisa tu conexión a internet.',
-    ServerFailure() => 'PokeAPI no responde ahora mismo.',
-    ParsingFailure() => 'Llegaron datos con un formato inesperado.',
-    StorageFailure() => 'No se pudo leer la base de datos del teléfono.',
-    NotFoundFailure() => 'No se encontró lo que buscabas.',
-    UnexpectedFailure() || _ => 'Ocurrió un error inesperado.',
-  };
+/// La descarga se cortó pero ya hay Pokémon guardados: se avisa encima de la
+/// lista sin taparla, y [onRetry] retoma desde el último offset (PS-07).
+class CatalogSyncErrorBanner extends StatelessWidget {
+  const CatalogSyncErrorBanner({
+    required this.error,
+    required this.onRetry,
+    super.key,
+  });
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+        child: Row(
+          children: [
+            Icon(Icons.cloud_off, color: colors.onErrorContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Catálogo incompleto. ${failureMessage(error)}',
+                style: TextStyle(color: colors.onErrorContainer),
+              ),
+            ),
+            TextButton(onPressed: onRetry, child: const Text('Reintentar')),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _CatalogMessage extends StatelessWidget {
