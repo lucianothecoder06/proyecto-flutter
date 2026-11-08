@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/database/app_database.dart';
 import 'package:pokedex/features/pokemon/data/remote/dtos/catalog_page_dto.dart';
+import 'package:pokedex/features/pokemon/data/remote/dtos/pokemon_detail_dto.dart';
 import 'package:pokedex/features/pokemon/data/remote/pokemon_remote_data_source.dart';
 import 'package:pokedex/features/pokemon/data/sync/retry_policy.dart';
 import 'package:pokedex/features/pokemon/data/sync/sync_coordinator.dart';
@@ -53,6 +54,20 @@ class FakeRemote implements PokemonRemoteDataSource {
           ),
       ],
     );
+  }
+
+  /// Ids pedidos a [fetchPokemonDetail], en orden.
+  final detailRequests = <int>[];
+
+  /// Respuesta del detalle; por defecto PokeAPI no tiene el id.
+  PokemonDetailDto Function(int id) detailFor = (id) =>
+      throw NotFoundFailure('sin detalle para $id');
+
+  @override
+  Future<PokemonDetailDto> fetchPokemonDetail(int id) async {
+    detailRequests.add(id);
+    await gate?.future;
+    return detailFor(id);
   }
 
   @override

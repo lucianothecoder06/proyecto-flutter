@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/network/retry_after.dart';
 import '../../domain/failures/failure.dart';
 import 'dtos/catalog_page_dto.dart';
+import 'dtos/json_read.dart';
+import 'dtos/pokemon_detail_dto.dart';
 import 'pokemon_queries.dart';
 
 /// Acceso a PokeAPI por GraphQL (OF-01).
@@ -71,6 +73,37 @@ class PokemonRemoteDataSource {
     return _decodeCatalogPage(message);
   }
 
+  /// Detalle completo de un Pokémon (RF-DET). Termina con [NotFoundFailure]
+  /// si PokeAPI no tiene ese id.
+  ///
+  /// La ficha pesa cientos de KB (casi todo son movimientos), así que se
+  /// decodifica en otro isolate igual que las páginas del catálogo.
+  Future<PokemonDetailDto> fetchPokemonDetail(int id) async {
+    const operationName = 'PokemonDetail';
+    final response = await _post(
+      PokemonQueries.pokemonDetail,
+      operationName: operationName,
+      variables: {'id': id},
+      responseType: ResponseType.plain,
+    );
+    final message = (body: response.data, statusCode: response.statusCode);
+    final body = response.data;
+    final PokemonDetailDto? detail;
+    if (body is String && body.length >= _isolateThreshold) {
+      detail = await compute(
+        _decodePokemonDetail,
+        message,
+        debugLabel: operationName,
+      );
+    } else {
+      detail = _decodePokemonDetail(message);
+    }
+    if (detail == null) {
+      throw NotFoundFailure('PokeAPI no tiene el Pokémon $id');
+    }
+    return detail;
+  }
+
   /// `true` si PokeAPI responde a la consulta mínima (IND-02). No lanza.
   Future<bool> checkHealth() async {
     try {
@@ -123,6 +156,25 @@ class PokemonRemoteDataSource {
       statusCode: message.statusCode,
     );
     return _parse(() => CatalogPageDto.fromJson(data));
+  }
+
+  /// Como [_decodeCatalogPage], para la ficha. Devuelve `null` si la lista
+  /// llega vacía: el id no existe en PokeAPI.
+  static PokemonDetailDto? _decodePokemonDetail(
+    ({Object? body, int? statusCode}) message,
+  ) {
+    final data = _unwrap(
+      message.body,
+      operationName: 'PokemonDetail',
+      statusCode: message.statusCode,
+    );
+    final list = _parse(() => readField<List<dynamic>>(data, 'pokemon'));
+    if (list.isEmpty) return null;
+    return _parse(
+      () => PokemonDetailDto.fromJson(
+        castField<Map<String, dynamic>>(list.first, 'pokemon[0]'),
+      ),
+    );
   }
 
   /// Comprueba el cuerpo GraphQL (texto o ya decodificado) y devuelve su

@@ -123,6 +123,30 @@ void main() {
     });
   });
 
+  test('fetchPokemonDetail envía el id y lee el detalle', () async {
+    final fixture = File('test/fixtures/pokemon_detail_eevee.json')
+        .readAsStringSync();
+    final adapter = FakeAdapter((_) async => jsonBody(fixture));
+
+    final detail = await sourceWith(adapter).fetchPokemonDetail(133);
+
+    expect(detail.pokemon.name, 'eevee');
+    final body = adapter.requests.single.data as Map<String, dynamic>;
+    expect(body['operationName'], 'PokemonDetail');
+    expect(body['variables'], {'id': 133});
+  });
+
+  test('fetchPokemonDetail sin resultados → NotFoundFailure', () async {
+    final adapter = FakeAdapter(
+      (_) async => jsonBody('{"data":{"pokemon":[]}}'),
+    );
+
+    expect(
+      sourceWith(adapter).fetchPokemonDetail(99999),
+      throwsA(isA<NotFoundFailure>()),
+    );
+  });
+
   test('el interceptor registra la consulta por su nombre', () async {
     final adapter = FakeAdapter(
       (_) async => jsonBody('{"data":{"pokemon":[{"id":1}]}}'),
