@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../domain/entities/catalog_query.dart';
 import '../domain/entities/pokemon.dart';
 import '../domain/entities/pokemon_detail.dart';
 import '../domain/failures/failure.dart';
@@ -45,8 +46,13 @@ class PokemonRepositoryImpl implements PokemonRepository {
   final _detailInFlight = <int, Future<void>>{};
 
   @override
-  Stream<List<Pokemon>> watchCatalog() => _dao
-      .watchCatalog()
+  Stream<List<Pokemon>> watchCatalog() => _catalog(_dao.watchCatalog());
+
+  @override
+  Stream<List<Pokemon>> watchFilteredCatalog(CatalogQuery query) =>
+      _catalog(_dao.watchCatalogFiltered(query));
+
+  Stream<List<Pokemon>> _catalog(Stream<List<CatalogEntry>> entries) => entries
       .map((entries) => [for (final e in entries) PokemonMapper.toEntity(e)])
       .handleError(
         (Object e) => throw _toFailure(e, 'No se pudo leer el catálogo'),

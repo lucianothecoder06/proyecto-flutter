@@ -1,3 +1,4 @@
+import '../entities/catalog_query.dart';
 import '../entities/pokemon.dart';
 import '../entities/pokemon_detail.dart';
 import '../failures/failure.dart';
@@ -14,6 +15,20 @@ abstract interface class PokemonRepository {
   /// Catálogo completo ordenado por número de Pokédex (OF-16). Vuelve a
   /// emitir cada vez que cambia la base, también durante la sincronización.
   Stream<List<Pokemon>> watchCatalog();
+
+  /// Catálogo con la búsqueda, los filtros y el orden de [query]
+  /// (RF-FIL-01 · RF-FIL-03), resueltos en la base y no en memoria
+  /// (RNF-REN-02). Con [CatalogQuery.initial] da lo mismo que
+  /// [watchCatalog]. Vuelve a emitir cada vez que cambia la base.
+  ///
+  /// - [CatalogQuery.searchText]: subcadena del nombre, sin distinguir
+  ///   mayúsculas; los espacios equivalen a guiones (`mr mime`) y `%` o `_`
+  ///   se buscan como texto.
+  /// - [CatalogQuery.typeIds]: el Pokémon tiene **todos** los tipos elegidos
+  ///   (como máximo dos; con tres no hay resultados).
+  /// - Orden: empates por número de Pokédex y luego por id; los Pokémon sin
+  ///   total base quedan al final.
+  Stream<List<Pokemon>> watchFilteredCatalog(CatalogQuery query);
 
   /// Un Pokémon por su id de PokeAPI. Termina con [NotFoundFailure] si no
   /// está en la base local.

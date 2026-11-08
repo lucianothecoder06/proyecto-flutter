@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_providers.dart';
+import 'package:pokedex/features/pokemon/domain/entities/catalog_query.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_detail.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
@@ -25,6 +26,10 @@ class FakePokemonRepository implements PokemonRepository {
     watchCalls++;
     return controller.stream;
   }
+
+  @override
+  Stream<List<Pokemon>> watchFilteredCatalog(CatalogQuery query) =>
+      throw UnimplementedError();
 
   @override
   Future<void> syncCatalog() {

@@ -4,6 +4,7 @@ import 'package:pokedex/core/database/app_database.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_repository_impl.dart';
 import 'package:pokedex/features/pokemon/data/sync/retry_policy.dart';
 import 'package:pokedex/features/pokemon/data/sync/sync_coordinator.dart';
+import 'package:pokedex/features/pokemon/domain/entities/catalog_query.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 
@@ -41,6 +42,58 @@ void main() {
     expect(catalog, hasLength(150));
     expect(catalog.first.name, 'pokemon-1');
     expect(catalog.first.types, const [PokemonType(id: 1, name: 'normal')]);
+  });
+
+  test('watchFilteredCatalog aplica búsqueda y orden y da entidades', () async {
+    await repository.syncCatalog();
+
+    final catalog = await repository
+        .watchFilteredCatalog(
+          const CatalogQuery(
+            searchText: 'pokemon-14',
+            sortField: CatalogSortField.baseStatTotal,
+            sortDirection: SortDirection.descending,
+          ),
+        )
+        .first;
+
+    // pokemon-14 y pokemon-140…149; el total base es 300 + id.
+    expect(catalog.map((p) => p.id), [
+      149,
+      148,
+      147,
+      146,
+      145,
+      144,
+      143,
+      142,
+      141,
+      140,
+      14,
+    ]);
+    expect(catalog.first.types, const [PokemonType(id: 1, name: 'normal')]);
+  });
+
+  test(
+    'watchFilteredCatalog con la consulta inicial equivale a watchCatalog',
+    () async {
+      await repository.syncCatalog();
+
+      expect(
+        await repository.watchFilteredCatalog(CatalogQuery.initial).first,
+        await repository.watchCatalog().first,
+      );
+    },
+  );
+
+  test('watchFilteredCatalog emite StorageFailure si falla la base', () async {
+    // Sin la tabla de tipos la consulta falla dentro de Drift.
+    await db.customStatement('DROP TABLE pokemon_type');
+
+    expect(
+      repository.watchFilteredCatalog(CatalogQuery.initial),
+      emitsError(isA<StorageFailure>()),
+    );
   });
 
   test('getPokemon devuelve la entidad con sus tipos', () async {
