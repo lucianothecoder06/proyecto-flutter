@@ -150,7 +150,13 @@ class PokemonRemoteDataSource {
         );
       case DioExceptionType.cancel:
       case DioExceptionType.badCertificate:
+        return NetworkFailure(
+          '$operationName: ${e.message ?? e.type.name}',
+          cause: e,
+          isTransient: false,
+        );
       case DioExceptionType.unknown:
+        // Suele ser un SocketException que Dio no clasificó: se reintenta.
         return NetworkFailure(
           '$operationName: ${e.message ?? e.type.name}',
           cause: e,

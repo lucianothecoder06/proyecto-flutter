@@ -18,7 +18,12 @@ sealed class Failure implements Exception {
 
 /// Sin conexión o se agotó el tiempo de espera.
 final class NetworkFailure extends Failure {
-  const NetworkFailure(super.message, {super.cause});
+  const NetworkFailure(super.message, {super.cause, this.isTransient = true});
+
+  /// `true` si reintentar puede servir (tiempo agotado, sin conexión).
+  /// `false` para una petición cancelada o un certificado inválido, que
+  /// fallarían igual al repetirlos (RNF-RES-02).
+  final bool isTransient;
 }
 
 /// PokeAPI respondió, pero con un error (HTTP 4xx/5xx o `errors` en GraphQL).
