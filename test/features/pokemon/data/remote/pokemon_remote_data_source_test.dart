@@ -73,6 +73,56 @@ void main() {
     expect(body['variables'], {'limit': 20, 'offset': 0});
   });
 
+  group('decodificación en otro isolate (RNF-REN-03)', () {
+    PokemonRemoteDataSource inIsolate(FakeAdapter adapter) {
+      final dio = Dio()..httpClientAdapter = adapter;
+      // Umbral 0: cualquier página pasa por compute.
+      return PokemonRemoteDataSource(dio, isolateThreshold: 0);
+    }
+
+    test('una página grande llega igual que decodificada en línea', () async {
+      final fixture = File('test/fixtures/catalog_page_last.json')
+          .readAsStringSync();
+      Future<ResponseBody> respond(RequestOptions _) async => jsonBody(fixture);
+
+      final isolated = await inIsolate(FakeAdapter(respond))
+          .fetchCatalogPage(limit: 100, offset: 1280);
+      final inline = await sourceWith(FakeAdapter(respond))
+          .fetchCatalogPage(limit: 100, offset: 1280);
+
+      expect(isolated.totalCount, inline.totalCount);
+      expect(
+        [for (final p in isolated.pokemon) (p.id, p.name, p.types.length)],
+        [for (final p in inline.pokemon) (p.id, p.name, p.types.length)],
+      );
+      expect(isolated.pokemon, hasLength(71));
+    });
+
+    test('los Failure lanzados en el isolate conservan su tipo', () async {
+      final adapter = FakeAdapter(
+        (_) async => jsonBody('{"errors":[{"message":"field not found"}]}'),
+      );
+
+      await expectLater(
+        inIsolate(adapter).fetchCatalogPage(limit: 1, offset: 0),
+        throwsA(
+          isA<GraphQLFailure>().having((f) => f.errors, 'errors', [
+            'field not found',
+          ]),
+        ),
+      );
+    });
+
+    test('un cuerpo que no es JSON → ParsingFailure', () async {
+      final adapter = FakeAdapter((_) async => jsonBody('<html>502</html>'));
+
+      await expectLater(
+        inIsolate(adapter).fetchCatalogPage(limit: 1, offset: 0),
+        throwsA(isA<ParsingFailure>()),
+      );
+    });
+  });
+
   test('el interceptor registra la consulta por su nombre', () async {
     final adapter = FakeAdapter(
       (_) async => jsonBody('{"data":{"pokemon":[{"id":1}]}}'),

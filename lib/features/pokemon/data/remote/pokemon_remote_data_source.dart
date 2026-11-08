@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../../core/network/retry_after.dart';
 import '../../domain/failures/failure.dart';
@@ -27,58 +30,109 @@ class PokemonRemoteDataSource {
     this._dio, {
     this.endpoint = PokemonQueries.endpoint,
     DateTime Function()? clock,
+    this._isolateThreshold = defaultIsolateThreshold,
   }) : _clock = clock ?? DateTime.now;
 
   final Dio _dio;
   final DateTime Function() _clock;
+  final int _isolateThreshold;
 
   /// URL de GraphQL; las pruebas pueden apuntar a otra.
   final String endpoint;
 
+  /// Desde este tamaño (en caracteres del cuerpo, ≈ bytes) la página se
+  /// decodifica fuera del hilo de la UI (RNF-REN-03 · RNF-REN-04). Una
+  /// página de 100 Pokémon ronda los 75 KB, así que siempre pasa por el
+  /// isolate; las respuestas pequeñas no pagan el coste de crearlo.
+  static const defaultIsolateThreshold = 50 * 1024;
+
   /// Pide [limit] Pokémon a partir de [offset], ordenados por id.
+  ///
+  /// El cuerpo llega como texto y `jsonDecode` + `CatalogPageDto.fromJson`
+  /// corren juntos en otro isolate con `compute`: decodificar 100 Pokémon con
+  /// sus tipos en el hilo principal cuesta frames mientras se ve el catálogo.
+  /// En web `compute` corre en el mismo hilo, pero el código es el mismo.
   Future<CatalogPageDto> fetchCatalogPage({
     required int limit,
     required int offset,
   }) async {
-    final data = await _query(
+    const operationName = 'CatalogPage';
+    final response = await _post(
       PokemonQueries.catalogPage,
-      operationName: 'CatalogPage',
+      operationName: operationName,
       variables: {'limit': limit, 'offset': offset},
+      responseType: ResponseType.plain,
     );
-    return _parse(() => CatalogPageDto.fromJson(data));
+    final message = (body: response.data, statusCode: response.statusCode);
+    final body = response.data;
+    if (body is String && body.length >= _isolateThreshold) {
+      return compute(_decodeCatalogPage, message, debugLabel: operationName);
+    }
+    return _decodeCatalogPage(message);
   }
 
   /// `true` si PokeAPI responde a la consulta mínima (IND-02). No lanza.
   Future<bool> checkHealth() async {
     try {
-      final data = await _query(PokemonQueries.health, operationName: 'Health');
+      const operationName = 'Health';
+      final response = await _post(
+        PokemonQueries.health,
+        operationName: operationName,
+      );
+      final data = _unwrap(
+        response.data,
+        operationName: operationName,
+        statusCode: response.statusCode,
+      );
       return data['pokemon'] is List;
     } on Failure {
       return false;
     }
   }
 
-  /// Ejecuta una consulta y devuelve su objeto `data`.
-  Future<Map<String, dynamic>> _query(
+  /// Envía una consulta y devuelve la respuesta sin interpretar.
+  Future<Response<dynamic>> _post(
     String query, {
     required String operationName,
     Map<String, dynamic> variables = const {},
+    ResponseType? responseType,
   }) async {
-    final Response<dynamic> response;
     try {
-      response = await _dio.post<dynamic>(
+      return await _dio.post<dynamic>(
         endpoint,
         data: {
           'query': query,
           'operationName': operationName,
           'variables': variables,
         },
+        options: Options(responseType: responseType),
       );
     } on DioException catch (e) {
       throw _fromDio(e, operationName);
     }
+  }
 
-    final body = response.data;
+  /// Corre en otro isolate: debe ser estática y recibir solo datos
+  /// enviables. Lanza [Failure], que `compute` reenvía tal cual.
+  static CatalogPageDto _decodeCatalogPage(
+    ({Object? body, int? statusCode}) message,
+  ) {
+    final data = _unwrap(
+      message.body,
+      operationName: 'CatalogPage',
+      statusCode: message.statusCode,
+    );
+    return _parse(() => CatalogPageDto.fromJson(data));
+  }
+
+  /// Comprueba el cuerpo GraphQL (texto o ya decodificado) y devuelve su
+  /// objeto `data`.
+  static Map<String, dynamic> _unwrap(
+    Object? raw, {
+    required String operationName,
+    int? statusCode,
+  }) {
+    final body = raw is String ? _parse(() => jsonDecode(raw)) : raw;
     if (body is! Map<String, dynamic>) {
       throw ParsingFailure(
         '$operationName: la respuesta no es un objeto JSON',
@@ -96,14 +150,14 @@ class PokemonRemoteDataSource {
           message,
           partialData: data,
           errors: messages,
-          statusCode: response.statusCode,
+          statusCode: statusCode,
           cause: errors,
         );
       }
       throw GraphQLFailure(
         message,
         errors: messages,
-        statusCode: response.statusCode,
+        statusCode: statusCode,
         cause: errors,
       );
     }
