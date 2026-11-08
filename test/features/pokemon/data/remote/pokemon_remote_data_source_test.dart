@@ -29,14 +29,18 @@ class FakeAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-ResponseBody jsonBody(String body, {int status = 200}) =>
-    ResponseBody.fromString(
-      body,
-      status,
-      headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
-      },
-    );
+ResponseBody jsonBody(
+  String body, {
+  int status = 200,
+  Map<String, List<String>> headers = const {},
+}) => ResponseBody.fromString(
+  body,
+  status,
+  headers: {
+    Headers.contentTypeHeader: [Headers.jsonContentType],
+    ...headers,
+  },
+);
 
 void main() {
   late List<String> logs;
@@ -178,6 +182,63 @@ void main() {
       sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
       throwsA(isA<ServerFailure>().having((f) => f.statusCode, 'status', 503)),
     );
+  });
+
+  group('HTTP 429 (RNF-RES-05)', () {
+    final now = DateTime.utc(2026, 11, 8, 10);
+
+    PokemonRemoteDataSource limited(Map<String, List<String>> headers) {
+      final dio = Dio()
+        ..httpClientAdapter = FakeAdapter(
+          (_) async => jsonBody('{}', status: 429, headers: headers),
+        );
+      return PokemonRemoteDataSource(dio, clock: () => now);
+    }
+
+    test('Retry-After en segundos → RateLimitFailure con esa espera', () {
+      expect(
+        limited({
+          'retry-after': ['30'],
+        }).fetchCatalogPage(limit: 1, offset: 0),
+        throwsA(
+          isA<RateLimitFailure>()
+              .having((f) => f.statusCode, 'status', 429)
+              .having(
+                (f) => f.retryAfter,
+                'retryAfter',
+                const Duration(seconds: 30),
+              ),
+        ),
+      );
+    });
+
+    test('Retry-After con fecha HTTP → espera hasta esa hora', () {
+      expect(
+        limited({
+          'Retry-After': ['Sun, 08 Nov 2026 10:02:00 GMT'],
+        }).fetchCatalogPage(limit: 1, offset: 0),
+        throwsA(
+          isA<RateLimitFailure>().having(
+            (f) => f.retryAfter,
+            'retryAfter',
+            const Duration(minutes: 2),
+          ),
+        ),
+      );
+    });
+
+    test('sin Retry-After → RateLimitFailure sin espera', () {
+      expect(
+        limited({}).fetchCatalogPage(limit: 1, offset: 0),
+        throwsA(
+          isA<RateLimitFailure>().having(
+            (f) => f.retryAfter,
+            'retryAfter',
+            isNull,
+          ),
+        ),
+      );
+    });
   });
 
   test('tiempo agotado → NetworkFailure y queda en el log', () async {

@@ -59,6 +59,17 @@ final class PartialResponseFailure extends GraphQLFailure {
   final Map<String, dynamic> partialData;
 }
 
+/// HTTP 429: PokeAPI pide bajar el ritmo (RNF-RES-05).
+///
+/// [retryAfter] es la espera que pidió el servidor en `Retry-After`; manda
+/// sobre el backoff. `null` si no la mandó o no se pudo leer.
+final class RateLimitFailure extends ServerFailure {
+  const RateLimitFailure(super.message, {this.retryAfter, super.cause})
+    : super(statusCode: 429);
+
+  final Duration? retryAfter;
+}
+
 /// La respuesta no tiene la forma esperada.
 final class ParsingFailure extends Failure {
   const ParsingFailure(super.message, {super.cause});
