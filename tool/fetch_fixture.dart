@@ -3,9 +3,14 @@ import 'dart:io';
 
 import 'package:pokedex/features/pokemon/data/remote/pokemon_queries.dart';
 
-// Temporal: ejecuta una consulta real y guarda la respuesta.
-// dart run tool/fetch_fixture.dart detail 133 test/fixtures/x.json
-// dart run tool/fetch_fixture.dart catalog 20,0 test/fixtures/x.json
+// Regenera las fixtures de test/fixtures/ (ADR-0002) ejecutando contra PokeAPI
+// las mismas consultas de `PokemonQueries` que usa la app, así una fixture
+// nunca queda desfasada de su consulta:
+//
+//   dart run tool/fetch_fixture.dart catalog 20,0 test/fixtures/catalog_page_first.json
+//   dart run tool/fetch_fixture.dart catalog 100,1280 test/fixtures/catalog_page_last.json
+//   dart run tool/fetch_fixture.dart detail 133 test/fixtures/pokemon_detail_eevee.json
+//   dart run tool/fetch_fixture.dart detail 128 test/fixtures/pokemon_detail_tauros.json
 Future<void> main(List<String> args) async {
   final kind = args[0];
   final query = kind == 'detail'
