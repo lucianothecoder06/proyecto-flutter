@@ -25,6 +25,9 @@ class FakeRemote implements PokemonRemoteDataSource {
   /// Si se completa desde fuera, las peticiones esperan a este Completer.
   Completer<void>? gate;
 
+  /// Total base de cada Pokémon; `null` simula que PokeAPI no lo dio.
+  int? Function(int id) baseStatTotalFor = (id) => 300 + id;
+
   List<PokemonTypeSlotDto> Function(int id) typesFor = (_) => const [
     PokemonTypeSlotDto(slot: 1, typeId: 1, typeName: 'normal'),
   ];
@@ -51,6 +54,7 @@ class FakeRemote implements PokemonRemoteDataSource {
             isDefault: true,
             generationId: 1,
             types: typesFor(id),
+            baseStatTotal: baseStatTotalFor(id),
           ),
       ],
     );
@@ -255,6 +259,20 @@ void main() {
     await sync.syncCatalog();
 
     expect(await count(db.pokemonTypeEntries), 250);
+  });
+
+  test('guarda base_stat_total y no lo borra si luego falta', () async {
+    await sync.syncCatalog();
+    Future<int?> total(int id) async => (await (db.select(
+      db.pokemonEntries,
+    )..where((p) => p.id.equals(id))).getSingle()).baseStatTotal;
+
+    expect(await total(25), 325);
+
+    remote.baseStatTotalFor = (_) => null;
+    await sync.syncCatalog();
+
+    expect(await total(25), 325);
   });
 
   test('un error de Drift llega como StorageFailure', () async {

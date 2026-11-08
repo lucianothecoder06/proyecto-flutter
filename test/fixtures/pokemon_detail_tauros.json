@@ -34,7 +34,14 @@
                   "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/128.png",
                   "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/128.png"
                 }
-              ]
+              ],
+              "pokemonstats_aggregate": {
+                "aggregate": {
+                  "sum": {
+                    "base_stat": 490
+                  }
+                }
+              }
             },
             {
               "id": 10250,
@@ -58,7 +65,14 @@
                   "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10250.png",
                   "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10250.png"
                 }
-              ]
+              ],
+              "pokemonstats_aggregate": {
+                "aggregate": {
+                  "sum": {
+                    "base_stat": 490
+                  }
+                }
+              }
             },
             {
               "id": 10251,
@@ -89,7 +103,14 @@
                   "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10251.png",
                   "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10251.png"
                 }
-              ]
+              ],
+              "pokemonstats_aggregate": {
+                "aggregate": {
+                  "sum": {
+                    "base_stat": 490
+                  }
+                }
+              }
             },
             {
               "id": 10252,
@@ -120,7 +141,14 @@
                   "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10252.png",
                   "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10252.png"
                 }
-              ]
+              ],
+              "pokemonstats_aggregate": {
+                "aggregate": {
+                  "sum": {
+                    "base_stat": 490
+                  }
+                }
+              }
             }
           ],
           "pokemonegggroups": [
@@ -158,6 +186,13 @@
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/128.png"
           }
         ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 490
+            }
+          }
+        },
         "height": 14,
         "weight": 884,
         "shiny": [

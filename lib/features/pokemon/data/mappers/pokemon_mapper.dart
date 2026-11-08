@@ -68,6 +68,8 @@ abstract final class PokemonMapper {
         isDefault: Value(dto.isDefault),
         artworkUrl: Value(dto.artworkUrl),
         spriteUrl: Value(dto.spriteUrl),
+        // Si PokeAPI no da el total, se conserva el que ya hubiera.
+        baseStatTotal: Value.absentIfNull(dto.baseStatTotal),
       );
 
   /// Filas de Drift → entidad del dominio. Los tipos ya vienen ordenados por
@@ -82,6 +84,7 @@ abstract final class PokemonMapper {
       isDefault: row.isDefault,
       artworkUrl: row.artworkUrl,
       spriteUrl: row.spriteUrl,
+      baseStatTotal: row.baseStatTotal,
       types: [for (final t in entry.types) toTypeEntity(t)],
     );
   }

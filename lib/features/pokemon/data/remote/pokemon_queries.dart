@@ -13,6 +13,9 @@ abstract final class PokemonQueries {
   /// - `pokemonspecy` (sic, así lo llama PokeAPI) trae la generación.
   /// - `sprites` es un JSON; `path` extrae solo la URL que nos interesa.
   ///   Algunas formas no tienen imagen y llega `null` (PS-08).
+  /// - `pokemonstats_aggregate.sum.base_stat` es el total base, calculado
+  ///   por PokeAPI; se guarda para ordenar por él (RF-FIL-03) sin tener que
+  ///   descargar las estadísticas de cada Pokémon.
   static const _catalogFields = r'''
 fragment CatalogPokemon on pokemon {
   id
@@ -32,6 +35,13 @@ fragment CatalogPokemon on pokemon {
   pokemonsprites {
     artwork: sprites(path: "other.official-artwork.front_default")
     sprite: sprites(path: "front_default")
+  }
+  pokemonstats_aggregate {
+    aggregate {
+      sum {
+        base_stat
+      }
+    }
   }
 }
 ''';

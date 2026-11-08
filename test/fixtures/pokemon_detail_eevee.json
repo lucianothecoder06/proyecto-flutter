@@ -34,7 +34,14 @@
                   "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png",
                   "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/133.png"
                 }
-              ]
+              ],
+              "pokemonstats_aggregate": {
+                "aggregate": {
+                  "sum": {
+                    "base_stat": 325
+                  }
+                }
+              }
             },
             {
               "id": 10159,
@@ -58,7 +65,14 @@
                   "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10159.png",
                   "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10159.png"
                 }
-              ]
+              ],
+              "pokemonstats_aggregate": {
+                "aggregate": {
+                  "sum": {
+                    "base_stat": 435
+                  }
+                }
+              }
             },
             {
               "id": 10205,
@@ -82,7 +96,14 @@
                   "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10205.png",
                   "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10205.png"
                 }
-              ]
+              ],
+              "pokemonstats_aggregate": {
+                "aggregate": {
+                  "sum": {
+                    "base_stat": 325
+                  }
+                }
+              }
             }
           ],
           "pokemonegggroups": [
@@ -598,6 +619,13 @@
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/133.png"
           }
         ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 325
+            }
+          }
+        },
         "height": 3,
         "weight": 65,
         "shiny": [

@@ -44,6 +44,7 @@ class PokemonDto {
     required this.types,
     this.artworkUrl,
     this.spriteUrl,
+    this.baseStatTotal,
   });
 
   factory PokemonDto.fromJson(Map<String, dynamic> json) {
@@ -70,7 +71,25 @@ class PokemonDto {
       ],
       artworkUrl: sprite['artwork'] as String?,
       spriteUrl: sprite['sprite'] as String?,
+      baseStatTotal: _baseStatTotal(json),
     );
+  }
+
+  /// `pokemonstats_aggregate.aggregate.sum.base_stat`. Es opcional: PokeAPI
+  /// da `null` si un Pokémon no tiene estadísticas, y las respuestas
+  /// guardadas antes de pedir el agregado no lo traen.
+  static int? _baseStatTotal(Map<String, dynamic> json) {
+    final aggregate = readOptional<Map<String, dynamic>>(
+      json,
+      'pokemonstats_aggregate',
+    );
+    final inner = aggregate == null
+        ? null
+        : readOptional<Map<String, dynamic>>(aggregate, 'aggregate');
+    final sum = inner == null
+        ? null
+        : readOptional<Map<String, dynamic>>(inner, 'sum');
+    return sum == null ? null : readOptional<int>(sum, 'base_stat');
   }
 
   final int id;
@@ -85,6 +104,9 @@ class PokemonDto {
   final List<PokemonTypeSlotDto> types;
   final String? artworkUrl;
   final String? spriteUrl;
+
+  /// Suma de las seis estadísticas base (RF-FIL-03).
+  final int? baseStatTotal;
 }
 
 class PokemonTypeSlotDto {
