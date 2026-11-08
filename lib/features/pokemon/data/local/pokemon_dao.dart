@@ -14,6 +14,9 @@ class CatalogEntry {
   final List<TypeRow> types;
 }
 
+/// Cuántos Pokémon hay guardados frente a lo que dice `sync_metadata`.
+typedef SyncProgress = ({int storedCount, int? totalCount, bool completed});
+
 @DriftAccessor(tables: [PokemonEntries, TypeEntries, PokemonTypeEntries])
 class PokemonDao extends DatabaseAccessor<AppDatabase> with _$PokemonDaoMixin {
   PokemonDao(super.attachedDatabase);
@@ -131,6 +134,30 @@ class PokemonDao extends DatabaseAccessor<AppDatabase> with _$PokemonDaoMixin {
       OrderingTerm.asc(pokemonTypeEntries.slot),
     ]);
     return statement;
+  }
+
+  /// Pokémon guardados, total conocido y si terminó la sincronización de
+  /// [resource] (RF-FIL-05). Vuelve a emitir cuando cambia `pokemon` o
+  /// `sync_metadata`, es decir, con cada página guardada.
+  ///
+  /// Subconsultas escalares en vez de un JOIN: sin fila en `sync_metadata`
+  /// (nunca se sincronizó) sigue saliendo una fila con el conteo.
+  Stream<SyncProgress> watchSyncProgress(String resource) {
+    final meta = attachedDatabase.syncMetadataEntries;
+    return customSelect(
+      'SELECT (SELECT COUNT(*) FROM pokemon) AS stored, '
+      '(SELECT total_count FROM sync_metadata WHERE resource = ?1) AS total, '
+      '(SELECT completed_at IS NOT NULL FROM sync_metadata '
+      'WHERE resource = ?1) AS completed',
+      variables: [Variable.withString(resource)],
+      readsFrom: {pokemonEntries, meta},
+    ).watchSingle().map(
+      (row) => (
+        storedCount: row.read<int>('stored'),
+        totalCount: row.readNullable<int>('total'),
+        completed: row.readNullable<bool>('completed') ?? false,
+      ),
+    );
   }
 
   /// Un Pokémon con sus tipos, o `null` si no está guardado.

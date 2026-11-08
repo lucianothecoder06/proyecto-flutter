@@ -4,6 +4,10 @@ import 'package:pokedex/core/database/app_database.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_repository_impl.dart';
 import 'package:pokedex/features/pokemon/data/sync/retry_policy.dart';
 import 'package:pokedex/features/pokemon/data/sync/sync_coordinator.dart';
+
+import 'dart:async';
+
+import 'package:pokedex/features/pokemon/domain/entities/catalog_completeness.dart';
 import 'package:pokedex/features/pokemon/domain/entities/catalog_query.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
@@ -94,6 +98,88 @@ void main() {
       repository.watchFilteredCatalog(CatalogQuery.initial),
       emitsError(isA<StorageFailure>()),
     );
+  });
+
+  group('watchCatalogCompleteness (RF-FIL-05)', () {
+    test('sin sincronizar: vacío, sin total y no completo', () async {
+      expect(
+        await repository.watchCatalogCompleteness().first,
+        const CatalogCompleteness(
+          storedCount: 0,
+          totalCount: null,
+          isComplete: false,
+        ),
+      );
+    });
+
+    test('tras una sincronización completa', () async {
+      await repository.syncCatalog();
+
+      final completeness = await repository.watchCatalogCompleteness().first;
+
+      expect(
+        completeness,
+        const CatalogCompleteness(
+          storedCount: 150,
+          totalCount: 150,
+          isComplete: true,
+        ),
+      );
+      expect(completeness.missingCount, 0);
+    });
+
+    test('una sincronización cortada deja el catálogo parcial', () async {
+      remote.failAt = (offset) =>
+          offset == 100 ? const NetworkFailure('sin red') : null;
+      await expectLater(repository.syncCatalog(), throwsA(isA<Failure>()));
+
+      final completeness = await repository.watchCatalogCompleteness().first;
+
+      expect(completeness.isComplete, isFalse);
+      expect(completeness.storedCount, 100);
+      expect(completeness.totalCount, 150);
+      expect(completeness.missingCount, 50);
+    });
+
+    test('emite con cada página guardada', () async {
+      final emissions = <CatalogCompleteness>[];
+      final sub = repository.watchCatalogCompleteness().listen(emissions.add);
+
+      await repository.syncCatalog();
+      await pumpEventQueue();
+      await sub.cancel();
+
+      expect(emissions.first.isComplete, isFalse);
+      expect(emissions.map((c) => c.storedCount), contains(100));
+      expect(emissions.last.isComplete, isTrue);
+    });
+
+    test('resincronizar un catálogo completo no lo vuelve parcial', () async {
+      await repository.syncCatalog();
+      remote.gate = Completer<void>();
+
+      final again = repository.syncCatalog();
+      await pumpEventQueue();
+      // La nueva pasada ya borró completedAt y espera la primera página.
+      final meta = await db.select(db.syncMetadataEntries).getSingle();
+      expect(meta.completedAt, isNull);
+      expect(
+        (await repository.watchCatalogCompleteness().first).isComplete,
+        isTrue,
+      );
+
+      remote.gate!.complete();
+      await again;
+    });
+
+    test('emite StorageFailure si falla la base', () async {
+      await db.customStatement('DROP TABLE sync_metadata');
+
+      expect(
+        repository.watchCatalogCompleteness(),
+        emitsError(isA<StorageFailure>()),
+      );
+    });
   });
 
   test('getPokemon devuelve la entidad con sus tipos', () async {

@@ -1,3 +1,4 @@
+import '../entities/catalog_completeness.dart';
 import '../entities/catalog_query.dart';
 import '../entities/pokemon.dart';
 import '../entities/pokemon_detail.dart';
@@ -29,6 +30,11 @@ abstract interface class PokemonRepository {
   /// - Orden: empates por número de Pokédex y luego por id; los Pokémon sin
   ///   total base quedan al final.
   Stream<List<Pokemon>> watchFilteredCatalog(CatalogQuery query);
+
+  /// Si el catálogo local está completo o cuántos faltan (RF-FIL-05 ·
+  /// PA-05), para avisar de que una búsqueda puede no encontrar todo.
+  /// Vuelve a emitir con cada página que guarda la sincronización.
+  Stream<CatalogCompleteness> watchCatalogCompleteness();
 
   /// Un Pokémon por su id de PokeAPI. Termina con [NotFoundFailure] si no
   /// está en la base local.

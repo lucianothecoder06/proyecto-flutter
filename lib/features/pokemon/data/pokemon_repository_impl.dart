@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../domain/entities/catalog_completeness.dart';
 import '../domain/entities/catalog_query.dart';
 import '../domain/entities/pokemon.dart';
 import '../domain/entities/pokemon_detail.dart';
@@ -51,6 +52,24 @@ class PokemonRepositoryImpl implements PokemonRepository {
   @override
   Stream<List<Pokemon>> watchFilteredCatalog(CatalogQuery query) =>
       _catalog(_dao.watchCatalogFiltered(query));
+
+  @override
+  Stream<CatalogCompleteness> watchCatalogCompleteness() => _dao
+      .watchSyncProgress(SyncCoordinator.catalogResource)
+      .map(
+        (p) => CatalogCompleteness(
+          storedCount: p.storedCount,
+          totalCount: p.totalCount,
+          isComplete:
+              p.completed ||
+              (p.totalCount != null && p.storedCount >= p.totalCount!),
+        ),
+      )
+      .distinct()
+      .handleError(
+        (Object e) =>
+            throw _toFailure(e, 'No se pudo leer el estado del catálogo'),
+      );
 
   Stream<List<Pokemon>> _catalog(Stream<List<CatalogEntry>> entries) => entries
       .map((entries) => [for (final e in entries) PokemonMapper.toEntity(e)])
