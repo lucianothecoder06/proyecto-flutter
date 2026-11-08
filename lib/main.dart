@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'core/connectivity/connectivity_providers.dart';
+import 'core/performance/image_cache_config.dart';
 import 'features/pokemon/data/pokemon_providers.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  ImageCacheConfig.apply();
   runApp(
     ProviderScope(
       overrides: [
