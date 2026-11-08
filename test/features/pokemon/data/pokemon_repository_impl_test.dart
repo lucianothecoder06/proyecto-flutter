@@ -2,7 +2,13 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/database/app_database.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_repository_impl.dart';
+import 'package:pokedex/features/pokemon/data/sync/retry_policy.dart';
 import 'package:pokedex/features/pokemon/data/sync/sync_coordinator.dart';
+
+import 'dart:async';
+
+import 'package:pokedex/features/pokemon/domain/entities/catalog_completeness.dart';
+import 'package:pokedex/features/pokemon/domain/entities/catalog_query.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 
@@ -18,8 +24,14 @@ void main() {
     remote = FakeRemote(150);
     repository = PokemonRepositoryImpl(
       dao: db.pokemonDao,
+      detailDao: db.pokemonDetailDao,
       remote: remote,
-      sync: SyncCoordinator(database: db, remote: remote),
+      // Sin backoff: aquí solo importa que el error llegue tal cual.
+      sync: SyncCoordinator(
+        database: db,
+        remote: remote,
+        retryPolicy: RetryPolicy.none,
+      ),
     );
   });
 
@@ -34,6 +46,140 @@ void main() {
     expect(catalog, hasLength(150));
     expect(catalog.first.name, 'pokemon-1');
     expect(catalog.first.types, const [PokemonType(id: 1, name: 'normal')]);
+  });
+
+  test('watchFilteredCatalog aplica búsqueda y orden y da entidades', () async {
+    await repository.syncCatalog();
+
+    final catalog = await repository
+        .watchFilteredCatalog(
+          const CatalogQuery(
+            searchText: 'pokemon-14',
+            sortField: CatalogSortField.baseStatTotal,
+            sortDirection: SortDirection.descending,
+          ),
+        )
+        .first;
+
+    // pokemon-14 y pokemon-140…149; el total base es 300 + id.
+    expect(catalog.map((p) => p.id), [
+      149,
+      148,
+      147,
+      146,
+      145,
+      144,
+      143,
+      142,
+      141,
+      140,
+      14,
+    ]);
+    expect(catalog.first.types, const [PokemonType(id: 1, name: 'normal')]);
+  });
+
+  test(
+    'watchFilteredCatalog con la consulta inicial equivale a watchCatalog',
+    () async {
+      await repository.syncCatalog();
+
+      expect(
+        await repository.watchFilteredCatalog(CatalogQuery.initial).first,
+        await repository.watchCatalog().first,
+      );
+    },
+  );
+
+  test('watchFilteredCatalog emite StorageFailure si falla la base', () async {
+    // Sin la tabla de tipos la consulta falla dentro de Drift.
+    await db.customStatement('DROP TABLE pokemon_type');
+
+    expect(
+      repository.watchFilteredCatalog(CatalogQuery.initial),
+      emitsError(isA<StorageFailure>()),
+    );
+  });
+
+  group('watchCatalogCompleteness (RF-FIL-05)', () {
+    test('sin sincronizar: vacío, sin total y no completo', () async {
+      expect(
+        await repository.watchCatalogCompleteness().first,
+        const CatalogCompleteness(
+          storedCount: 0,
+          totalCount: null,
+          isComplete: false,
+        ),
+      );
+    });
+
+    test('tras una sincronización completa', () async {
+      await repository.syncCatalog();
+
+      final completeness = await repository.watchCatalogCompleteness().first;
+
+      expect(
+        completeness,
+        const CatalogCompleteness(
+          storedCount: 150,
+          totalCount: 150,
+          isComplete: true,
+        ),
+      );
+      expect(completeness.missingCount, 0);
+    });
+
+    test('una sincronización cortada deja el catálogo parcial', () async {
+      remote.failAt = (offset) =>
+          offset == 100 ? const NetworkFailure('sin red') : null;
+      await expectLater(repository.syncCatalog(), throwsA(isA<Failure>()));
+
+      final completeness = await repository.watchCatalogCompleteness().first;
+
+      expect(completeness.isComplete, isFalse);
+      expect(completeness.storedCount, 100);
+      expect(completeness.totalCount, 150);
+      expect(completeness.missingCount, 50);
+    });
+
+    test('emite con cada página guardada', () async {
+      final emissions = <CatalogCompleteness>[];
+      final sub = repository.watchCatalogCompleteness().listen(emissions.add);
+
+      await repository.syncCatalog();
+      await pumpEventQueue();
+      await sub.cancel();
+
+      expect(emissions.first.isComplete, isFalse);
+      expect(emissions.map((c) => c.storedCount), contains(100));
+      expect(emissions.last.isComplete, isTrue);
+    });
+
+    test('resincronizar un catálogo completo no lo vuelve parcial', () async {
+      await repository.syncCatalog();
+      remote.gate = Completer<void>();
+
+      final again = repository.syncCatalog();
+      await pumpEventQueue();
+      // La nueva pasada ya borró completedAt y espera la primera página.
+      final meta = await db.select(db.syncMetadataEntries).getSingle();
+      expect(meta.completedAt, isNull);
+      expect(
+        (await repository.watchCatalogCompleteness().first).isComplete,
+        isTrue,
+      );
+
+      remote.gate!.complete();
+      await again;
+    });
+
+    test('emite StorageFailure si falla la base', () async {
+      await db.customStatement('DROP TABLE sync_metadata');
+
+      expect(
+        repository.watchCatalogCompleteness(),
+        emitsError(isA<StorageFailure>()),
+      );
+    });
   });
 
   test('getPokemon devuelve la entidad con sus tipos', () async {

@@ -5,7 +5,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/database/app_database.dart';
 import 'package:pokedex/features/pokemon/data/remote/dtos/catalog_page_dto.dart';
+import 'package:pokedex/features/pokemon/data/remote/dtos/pokemon_detail_dto.dart';
 import 'package:pokedex/features/pokemon/data/remote/pokemon_remote_data_source.dart';
+import 'package:pokedex/features/pokemon/data/sync/retry_policy.dart';
 import 'package:pokedex/features/pokemon/data/sync/sync_coordinator.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 
@@ -22,6 +24,9 @@ class FakeRemote implements PokemonRemoteDataSource {
 
   /// Si se completa desde fuera, las peticiones esperan a este Completer.
   Completer<void>? gate;
+
+  /// Total base de cada Pokémon; `null` simula que PokeAPI no lo dio.
+  int? Function(int id) baseStatTotalFor = (id) => 300 + id;
 
   List<PokemonTypeSlotDto> Function(int id) typesFor = (_) => const [
     PokemonTypeSlotDto(slot: 1, typeId: 1, typeName: 'normal'),
@@ -49,9 +54,24 @@ class FakeRemote implements PokemonRemoteDataSource {
             isDefault: true,
             generationId: 1,
             types: typesFor(id),
+            baseStatTotal: baseStatTotalFor(id),
           ),
       ],
     );
+  }
+
+  /// Ids pedidos a [fetchPokemonDetail], en orden.
+  final detailRequests = <int>[];
+
+  /// Respuesta del detalle; por defecto PokeAPI no tiene el id.
+  PokemonDetailDto Function(int id) detailFor = (id) =>
+      throw NotFoundFailure('sin detalle para $id');
+
+  @override
+  Future<PokemonDetailDto> fetchPokemonDetail(int id) async {
+    detailRequests.add(id);
+    await gate?.future;
+    return detailFor(id);
   }
 
   @override
@@ -69,7 +89,13 @@ void main() {
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
     remote = FakeRemote(250);
-    sync = SyncCoordinator(database: db, remote: remote);
+    // Sin backoff: estas pruebas miran la paginación y la reanudación, y un
+    // corte debe cortar a la primera. El backoff tiene su propio grupo.
+    sync = SyncCoordinator(
+      database: db,
+      remote: remote,
+      retryPolicy: RetryPolicy.none,
+    );
   });
 
   tearDown(() => db.close());
@@ -235,6 +261,20 @@ void main() {
     expect(await count(db.pokemonTypeEntries), 250);
   });
 
+  test('guarda base_stat_total y no lo borra si luego falta', () async {
+    await sync.syncCatalog();
+    Future<int?> total(int id) async => (await (db.select(
+      db.pokemonEntries,
+    )..where((p) => p.id.equals(id))).getSingle()).baseStatTotal;
+
+    expect(await total(25), 325);
+
+    remote.baseStatTotalFor = (_) => null;
+    await sync.syncCatalog();
+
+    expect(await total(25), 325);
+  });
+
   test('un error de Drift llega como StorageFailure', () async {
     // Sin la tabla pokemon_type, guardar la primera página falla en SQLite.
     await db.customStatement('PRAGMA foreign_keys = OFF');
@@ -282,6 +322,131 @@ void main() {
       await expectLater(first, throwsA(isA<ServerFailure>()));
       await expectLater(second, throwsA(isA<ServerFailure>()));
       expect(remote.requests, [0]);
+    });
+  });
+
+  group('backoff (RNF-RES-02 · OF-15)', () {
+    late List<Duration> waits;
+    late SyncCoordinator retrying;
+
+    /// Falla [times] veces en [at] con [failure] y después responde bien.
+    Failure? Function(int) failTimes(int at, int times, Failure failure) {
+      var left = times;
+      return (offset) {
+        if (offset != at || left == 0) return null;
+        left--;
+        return failure;
+      };
+    }
+
+    setUp(() {
+      waits = [];
+      retrying = SyncCoordinator(
+        database: db,
+        remote: remote,
+        delay: (d) async => waits.add(d),
+      );
+    });
+
+    const offline = NetworkFailure('sin conexión');
+
+    test(
+      'un corte pasajero se reintenta y la sincronización termina',
+      () async {
+        remote.failAt = failTimes(100, 2, offline);
+
+        await retrying.syncCatalog();
+
+        expect(remote.requests, [0, 100, 100, 100, 200]);
+        expect(waits, const [Duration(seconds: 2), Duration(seconds: 4)]);
+        expect(await count(db.pokemonEntries), 250);
+        expect((await metadata()).completedAt, isNotNull);
+      },
+    );
+
+    test('los intentos se cuentan por página', () async {
+      remote.failAt = (offset) => switch (offset) {
+        0 || 200 when remote.requests.where((o) => o == offset).length < 3 =>
+          const ServerFailure('HTTP 503', statusCode: 503),
+        _ => null,
+      };
+
+      await retrying.syncCatalog();
+
+      // Cada página vuelve a empezar en 2 s.
+      expect([for (final w in waits) w.inSeconds], [2, 4, 2, 4]);
+    });
+
+    test('agotados los 5 intentos, el cursor queda en la página que falló '
+        'y la siguiente sincronización sigue desde ahí', () async {
+      remote.failAt = (offset) => offset == 200 ? offline : null;
+
+      await expectLater(retrying.syncCatalog(), throwsA(same(offline)));
+
+      expect(remote.requests, [0, 100, 200, 200, 200, 200, 200]);
+      expect([for (final w in waits) w.inSeconds], [2, 4, 8, 16]);
+      final meta = await metadata();
+      expect(meta.cursorOffset, 200);
+      expect(meta.completedAt, isNull);
+      expect(retrying.isSyncing, isFalse);
+
+      remote
+        ..failAt = null
+        ..requests.clear();
+      await retrying.syncCatalog();
+
+      expect(remote.requests, [200]);
+      expect(await count(db.pokemonEntries), 250);
+    });
+
+    test('un error de datos no se reintenta', () async {
+      remote.failAt = (offset) =>
+          offset == 100 ? const GraphQLFailure('field not found') : null;
+
+      await expectLater(retrying.syncCatalog(), throwsA(isA<GraphQLFailure>()));
+
+      expect(remote.requests, [0, 100]);
+      expect(waits, isEmpty);
+    });
+
+    test('un 429 espera lo que diga Retry-After (RNF-RES-05)', () async {
+      remote.failAt = failTimes(
+        0,
+        1,
+        const RateLimitFailure('HTTP 429', retryAfter: Duration(seconds: 45)),
+      );
+
+      await retrying.syncCatalog();
+
+      expect(waits, const [Duration(seconds: 45)]);
+      expect(remote.requests, [0, 0, 100, 200]);
+    });
+
+    test('durante la espera, otra llamada recibe el mismo Future', () async {
+      final waiting = Completer<void>();
+      final release = Completer<void>();
+      final coordinator = SyncCoordinator(
+        database: db,
+        remote: remote,
+        delay: (_) {
+          waiting.complete();
+          return release.future;
+        },
+      );
+      remote.failAt = failTimes(0, 1, offline);
+
+      final first = coordinator.syncCatalog();
+      await waiting.future;
+      final second = coordinator.syncCatalog();
+
+      expect(second, same(first));
+      expect(coordinator.isSyncing, isTrue);
+
+      release.complete();
+      await first;
+
+      expect(remote.requests, [0, 0, 100, 200]);
+      expect(coordinator.isSyncing, isFalse);
     });
   });
 }

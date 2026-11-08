@@ -23,7 +23,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10256.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10256.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 650
+            }
+          }
+        }
       },
       {
         "id": 10257,
@@ -47,7 +54,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10257.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10257.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 470
+            }
+          }
+        }
       },
       {
         "id": 10258,
@@ -78,7 +92,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10258.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10258.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 475
+            }
+          }
+        }
       },
       {
         "id": 10259,
@@ -109,7 +130,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10259.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10259.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 475
+            }
+          }
+        }
       },
       {
         "id": 10260,
@@ -140,7 +168,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10260.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10260.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 417
+            }
+          }
+        }
       },
       {
         "id": 10261,
@@ -171,7 +206,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10261.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10261.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 417
+            }
+          }
+        }
       },
       {
         "id": 10262,
@@ -202,7 +244,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10262.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10262.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 417
+            }
+          }
+        }
       },
       {
         "id": 10263,
@@ -226,7 +275,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10263.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10263.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 300
+            }
+          }
+        }
       },
       {
         "id": 10264,
@@ -257,7 +313,14 @@
             "artwork": null,
             "sprite": null
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 670
+            }
+          }
+        }
       },
       {
         "id": 10265,
@@ -288,7 +351,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10265.png",
             "sprite": null
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 670
+            }
+          }
+        }
       },
       {
         "id": 10266,
@@ -319,7 +389,14 @@
             "artwork": null,
             "sprite": null
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 670
+            }
+          }
+        }
       },
       {
         "id": 10267,
@@ -350,7 +427,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10267.png",
             "sprite": null
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 670
+            }
+          }
+        }
       },
       {
         "id": 10268,
@@ -381,7 +465,14 @@
             "artwork": null,
             "sprite": null
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 670
+            }
+          }
+        }
       },
       {
         "id": 10269,
@@ -412,7 +503,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10269.png",
             "sprite": null
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 670
+            }
+          }
+        }
       },
       {
         "id": 10270,
@@ -443,7 +541,14 @@
             "artwork": null,
             "sprite": null
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 670
+            }
+          }
+        }
       },
       {
         "id": 10271,
@@ -474,7 +579,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10271.png",
             "sprite": null
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 670
+            }
+          }
+        }
       },
       {
         "id": 10272,
@@ -505,7 +617,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10272.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10272.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 555
+            }
+          }
+        }
       },
       {
         "id": 10273,
@@ -536,7 +655,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10273.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10273.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 550
+            }
+          }
+        }
       },
       {
         "id": 10274,
@@ -567,7 +693,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10274.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10274.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 550
+            }
+          }
+        }
       },
       {
         "id": 10275,
@@ -598,7 +731,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10275.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10275.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 550
+            }
+          }
+        }
       },
       {
         "id": 10276,
@@ -622,7 +762,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10276.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10276.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 600
+            }
+          }
+        }
       },
       {
         "id": 10277,
@@ -646,7 +793,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10277.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10277.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 700
+            }
+          }
+        }
       },
       {
         "id": 10278,
@@ -677,7 +831,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10278.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10278.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 583
+            }
+          }
+        }
       },
       {
         "id": 10279,
@@ -708,7 +869,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10279.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10279.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 590
+            }
+          }
+        }
       },
       {
         "id": 10280,
@@ -739,7 +907,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10280.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10280.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 620
+            }
+          }
+        }
       },
       {
         "id": 10281,
@@ -770,7 +945,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10281.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10281.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 700
+            }
+          }
+        }
       },
       {
         "id": 10282,
@@ -801,7 +983,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10282.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10282.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 625
+            }
+          }
+        }
       },
       {
         "id": 10283,
@@ -832,7 +1021,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10283.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10283.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 630
+            }
+          }
+        }
       },
       {
         "id": 10284,
@@ -863,7 +1059,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10284.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10284.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 565
+            }
+          }
+        }
       },
       {
         "id": 10285,
@@ -894,7 +1097,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10285.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10285.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 580
+            }
+          }
+        }
       },
       {
         "id": 10286,
@@ -925,7 +1135,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10286.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10286.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 628
+            }
+          }
+        }
       },
       {
         "id": 10287,
@@ -956,7 +1173,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10287.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10287.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 608
+            }
+          }
+        }
       },
       {
         "id": 10288,
@@ -987,7 +1211,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10288.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10288.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 585
+            }
+          }
+        }
       },
       {
         "id": 10289,
@@ -1018,7 +1249,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10289.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10289.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 588
+            }
+          }
+        }
       },
       {
         "id": 10290,
@@ -1042,7 +1280,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10290.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10290.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 615
+            }
+          }
+        }
       },
       {
         "id": 10291,
@@ -1073,7 +1318,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10291.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10291.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 620
+            }
+          }
+        }
       },
       {
         "id": 10292,
@@ -1104,7 +1356,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10292.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10292.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 630
+            }
+          }
+        }
       },
       {
         "id": 10293,
@@ -1135,7 +1394,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10293.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10293.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 634
+            }
+          }
+        }
       },
       {
         "id": 10294,
@@ -1166,7 +1432,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10294.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10294.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 630
+            }
+          }
+        }
       },
       {
         "id": 10295,
@@ -1197,7 +1470,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10295.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10295.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 607
+            }
+          }
+        }
       },
       {
         "id": 10296,
@@ -1221,7 +1501,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10296.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10296.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 651
+            }
+          }
+        }
       },
       {
         "id": 10297,
@@ -1252,7 +1539,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10297.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10297.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 582
+            }
+          }
+        }
       },
       {
         "id": 10298,
@@ -1283,7 +1577,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10298.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10298.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 600
+            }
+          }
+        }
       },
       {
         "id": 10299,
@@ -1314,7 +1615,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10299.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10299.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 594
+            }
+          }
+        }
       },
       {
         "id": 10300,
@@ -1345,7 +1653,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10300.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10300.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 600
+            }
+          }
+        }
       },
       {
         "id": 10301,
@@ -1376,7 +1691,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10301.png",
             "sprite": null
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 778
+            }
+          }
+        }
       },
       {
         "id": 10302,
@@ -1407,7 +1729,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10302.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10302.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 585
+            }
+          }
+        }
       },
       {
         "id": 10303,
@@ -1431,7 +1760,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10303.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10303.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 570
+            }
+          }
+        }
       },
       {
         "id": 10304,
@@ -1455,7 +1791,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10304.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10304.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 585
+            }
+          }
+        }
       },
       {
         "id": 10305,
@@ -1479,7 +1822,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10305.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10305.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 585
+            }
+          }
+        }
       },
       {
         "id": 10306,
@@ -1510,7 +1860,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10306.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10306.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 555
+            }
+          }
+        }
       },
       {
         "id": 10307,
@@ -1541,7 +1898,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10307.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10307.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 565
+            }
+          }
+        }
       },
       {
         "id": 10308,
@@ -1572,7 +1936,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10308.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10308.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 585
+            }
+          }
+        }
       },
       {
         "id": 10309,
@@ -1596,7 +1967,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10309.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10309.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 700
+            }
+          }
+        }
       },
       {
         "id": 10310,
@@ -1627,7 +2005,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10310.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10310.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 625
+            }
+          }
+        }
       },
       {
         "id": 10311,
@@ -1658,7 +2043,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10311.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10311.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 700
+            }
+          }
+        }
       },
       {
         "id": 10312,
@@ -1682,7 +2074,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10312.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10312.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 700
+            }
+          }
+        }
       },
       {
         "id": 10313,
@@ -1713,7 +2112,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10313.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10313.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 583
+            }
+          }
+        }
       },
       {
         "id": 10314,
@@ -1737,7 +2143,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10314.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10314.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 566
+            }
+          }
+        }
       },
       {
         "id": 10315,
@@ -1768,7 +2181,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10315.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10315.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 578
+            }
+          }
+        }
       },
       {
         "id": 10316,
@@ -1799,7 +2219,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10316.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10316.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 630
+            }
+          }
+        }
       },
       {
         "id": 10317,
@@ -1830,7 +2257,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10317.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10317.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 700
+            }
+          }
+        }
       },
       {
         "id": 10318,
@@ -1861,7 +2295,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10318.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10318.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 700
+            }
+          }
+        }
       },
       {
         "id": 10319,
@@ -1885,7 +2326,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10319.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10319.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 700
+            }
+          }
+        }
       },
       {
         "id": 10320,
@@ -1916,7 +2364,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10320.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10320.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 586
+            }
+          }
+        }
       },
       {
         "id": 10321,
@@ -1947,7 +2402,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10321.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10321.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 625
+            }
+          }
+        }
       },
       {
         "id": 10322,
@@ -1978,7 +2440,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10322.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10322.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 575
+            }
+          }
+        }
       },
       {
         "id": 10323,
@@ -2009,7 +2478,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10323.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10323.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 575
+            }
+          }
+        }
       },
       {
         "id": 10324,
@@ -2040,7 +2516,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10324.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10324.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 575
+            }
+          }
+        }
       },
       {
         "id": 10325,
@@ -2071,7 +2554,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10325.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10325.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 700
+            }
+          }
+        }
       },
       {
         "id": 10326,
@@ -2095,7 +2585,14 @@
             "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10326.png",
             "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10326.png"
           }
-        ]
+        ],
+        "pokemonstats_aggregate": {
+          "aggregate": {
+            "sum": {
+              "base_stat": 566
+            }
+          }
+        }
       }
     ],
     "pokemon_aggregate": {

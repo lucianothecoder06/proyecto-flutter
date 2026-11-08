@@ -36,6 +36,14 @@ void main() {
       ]);
       expect(bulbasaur.artworkUrl, endsWith('/official-artwork/1.png'));
       expect(bulbasaur.spriteUrl, endsWith('/pokemon/1.png'));
+      expect(bulbasaur.baseStatTotal, 318);
+    });
+
+    test('el total base viene del agregado de PokeAPI (RF-FIL-03)', () {
+      final page = loadFixture('catalog_page_first');
+
+      expect(page.pokemon.map((p) => p.baseStatTotal).take(3), [318, 405, 525]);
+      expect(page.pokemon.every((p) => p.baseStatTotal != null), isTrue);
     });
 
     test('la última página trae formas alternativas sin imagen (PS-08)', () {
@@ -86,6 +94,8 @@ void main() {
 
       expect(dto.artworkUrl, isNull);
       expect(dto.spriteUrl, isNull);
+      // Sin `pokemonstats_aggregate` (respuestas viejas) no hay total.
+      expect(dto.baseStatTotal, isNull);
     });
   });
 
@@ -111,6 +121,23 @@ void main() {
       expect(row.id.value, dto.id);
       expect(row.dexNumber.value, dto.speciesId);
       expect(row.isDefault.value, isFalse);
+      expect(row.baseStatTotal.value, dto.baseStatTotal);
+    });
+
+    test('sin total base la columna queda fuera del upsert', () {
+      final dto = loadFixture('catalog_page_first').pokemon.first;
+      final row = PokemonMapper.toPokemonRow(
+        PokemonDto(
+          id: dto.id,
+          name: dto.name,
+          speciesId: dto.speciesId,
+          isDefault: dto.isDefault,
+          generationId: dto.generationId,
+          types: dto.types,
+        ),
+      );
+
+      expect(row.baseStatTotal.present, isFalse);
     });
   });
 
@@ -146,6 +173,7 @@ void main() {
           bulbasaur.secondaryType,
           const PokemonType(id: 4, name: 'poison'),
         );
+        expect(bulbasaur.baseStatTotal, 318);
       },
     );
 
