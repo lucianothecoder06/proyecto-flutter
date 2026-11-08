@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../features/pokemon/data/local/detail_tables.dart';
 import '../../features/pokemon/data/local/pokemon_dao.dart';
+import '../../features/pokemon/data/local/pokemon_detail_dao.dart';
 import '../../features/pokemon/data/local/tables.dart';
 import 'app_database.steps.dart';
 
@@ -31,7 +32,7 @@ part 'app_database.g.dart';
     SpeciesEggGroupEntries,
     PokemonFormEntries,
   ],
-  daos: [PokemonDao],
+  daos: [PokemonDao, PokemonDetailDao],
 )
 class AppDatabase extends _$AppDatabase {
   /// Sin argumentos abre el archivo `pokedex` del dispositivo; las pruebas

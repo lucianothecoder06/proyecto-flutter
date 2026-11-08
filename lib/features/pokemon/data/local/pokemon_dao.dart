@@ -32,6 +32,13 @@ class PokemonDao extends DatabaseAccessor<AppDatabase> with _$PokemonDaoMixin {
     return entries.isEmpty ? null : entries.single;
   }
 
+  /// Todos los Pokémon de una especie (sus variantes), ordenados por id.
+  Future<List<CatalogEntry>> getSpeciesEntries(int dexNumber) async {
+    final query = _withTypes()
+      ..where(pokemonEntries.dexNumber.equals(dexNumber));
+    return _groupByPokemon(await query.get());
+  }
+
   /// Pokémon con sus tipos, una fila por par Pokémon–tipo.
   JoinedSelectStatement<HasResultSet, dynamic> _withTypes() {
     // LEFT JOIN para que un Pokémon sin tipos guardados no desaparezca.

@@ -6362,6 +6362,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'CREATE INDEX idx_pokemon_form_pokemon_id ON pokemon_form (pokemon_id)',
   );
   late final PokemonDao pokemonDao = PokemonDao(this as AppDatabase);
+  late final PokemonDetailDao pokemonDetailDao = PokemonDetailDao(
+    this as AppDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
