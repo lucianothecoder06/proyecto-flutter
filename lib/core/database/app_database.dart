@@ -1,8 +1,10 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../features/pokemon/data/local/detail_tables.dart';
 import '../../features/pokemon/data/local/pokemon_dao.dart';
 import '../../features/pokemon/data/local/tables.dart';
+import 'app_database.steps.dart';
 
 part 'app_database.g.dart';
 
@@ -14,6 +16,20 @@ part 'app_database.g.dart';
     PokemonTypeEntries,
     FavoriteEntries,
     SyncMetadataEntries,
+    // v2: detalle (RF-DET).
+    StatEntries,
+    PokemonStatEntries,
+    AbilityEntries,
+    PokemonAbilityEntries,
+    MoveEntries,
+    VersionGroupEntries,
+    MoveLearnMethodEntries,
+    PokemonMoveEntries,
+    SpeciesEntries,
+    EvolutionEntries,
+    EggGroupEntries,
+    SpeciesEggGroupEntries,
+    PokemonFormEntries,
   ],
   daos: [PokemonDao],
 )
@@ -24,12 +40,66 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pokedex'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
+  /// Migraciones por pasos (PS-10). Cada versión del esquema está guardada en
+  /// `drift_schemas/` y `app_database.steps.dart` se genera desde ahí con
+  /// `dart run drift_dev make-migrations`. Cada paso usa el esquema de *su*
+  /// versión ([Schema2]…), no el actual: así un paso viejo sigue funcionando
+  /// aunque más adelante cambien las tablas.
+  ///
+  /// Para añadir una versión: cambiar las tablas, subir [schemaVersion],
+  /// ejecutar `make-migrations` y escribir aquí el paso `fromNToN+1`.
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: stepByStep(
+      // v1 → v2: detalle del Pokémon (RF-DET) y total base (RF-FIL-03).
+      // Solo añade columnas opcionales y tablas nuevas, así que el catálogo y
+      // los favoritos guardados no se tocan.
+      from1To2: (m, schema) async {
+        for (final column in [
+          schema.pokemon.baseStatTotal,
+          schema.pokemon.height,
+          schema.pokemon.weight,
+          schema.pokemon.shinyArtworkUrl,
+          schema.pokemon.shinySpriteUrl,
+          schema.pokemon.detailFetchedAt,
+        ]) {
+          await m.addColumn(schema.pokemon, column);
+        }
+        for (final table in [
+          schema.stat,
+          schema.pokemonStat,
+          schema.ability,
+          schema.pokemonAbility,
+          schema.move,
+          schema.versionGroup,
+          schema.moveLearnMethod,
+          schema.pokemonMove,
+          schema.pokemonSpecies,
+          schema.evolution,
+          schema.eggGroup,
+          schema.speciesEggGroup,
+          schema.pokemonForm,
+        ]) {
+          await m.createTable(table);
+        }
+        for (final index in [
+          schema.idxPokemonBaseStatTotal,
+          schema.idxPokemonAbilityAbilityId,
+          schema.idxPokemonMoveMoveId,
+          schema.idxPokemonSpeciesEvolutionChainId,
+          schema.idxEvolutionSpeciesId,
+          schema.idxPokemonFormPokemonId,
+        ]) {
+          await m.createIndex(index);
+        }
+      },
+    ),
     // SQLite trae las claves foráneas apagadas; sin esto, borrar un Pokémon
-    // no borraría en cascada sus tipos ni su favorito.
+    // no borraría en cascada sus tipos ni su favorito. Va después de migrar
+    // para que un paso que reconstruya tablas no choque con ellas.
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
