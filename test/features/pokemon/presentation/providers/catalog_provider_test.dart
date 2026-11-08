@@ -14,6 +14,7 @@ import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex/features/pokemon/presentation/providers/catalog_provider.dart';
 import 'package:pokedex/features/pokemon/presentation/providers/catalog_query_provider.dart';
+import 'package:pokedex/features/pokemon/presentation/providers/pokemon_detail_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Pokemon pokemon(int id, String name) => Pokemon(
@@ -24,10 +25,11 @@ Pokemon pokemon(int id, String name) => Pokemon(
   types: const [PokemonType(id: 1, name: 'normal')],
 );
 
-/// Repositorio falso que anota con qué consulta se le pidió cada stream, y
-/// devuelve un Pokémon con el texto buscado como nombre.
+/// Repositorio falso que anota con qué consulta y qué id se le pidió cada
+/// stream, y devuelve un Pokémon con el texto buscado como nombre.
 class _FakeRepository implements PokemonRepository {
   final queries = <CatalogQuery>[];
+  final detailIds = <int>[];
   var completenessCalls = 0;
   Failure? catalogError;
 
@@ -48,8 +50,10 @@ class _FakeRepository implements PokemonRepository {
   }
 
   @override
-  Stream<PokemonDetail?> watchPokemonDetail(int id) =>
-      throw UnimplementedError();
+  Stream<PokemonDetail?> watchPokemonDetail(int id) {
+    detailIds.add(id);
+    return Stream.value(PokemonDetail(pokemon: pokemon(id, 'p$id')));
+  }
 
   @override
   Stream<List<Pokemon>> watchCatalog() => throw UnimplementedError();
@@ -156,4 +160,25 @@ void main() {
       expect(repository.completenessCalls, 1);
     },
   );
+
+  group('pokemonDetailProvider', () {
+    test('pide la ficha del id indicado', () async {
+      final sub = container.listen(pokemonDetailProvider(25), (_, _) {});
+      addTearDown(sub.close);
+
+      final detail = await container.read(pokemonDetailProvider(25).future);
+
+      expect(detail?.pokemon.id, 25);
+      expect(repository.detailIds, [25]);
+    });
+
+    test('se libera al dejar de escucharlo', () async {
+      final sub = container.listen(pokemonDetailProvider(7), (_, _) {});
+      await container.read(pokemonDetailProvider(7).future);
+      sub.close();
+      await pumpEventQueue();
+
+      expect(container.exists(pokemonDetailProvider(7)), isFalse);
+    });
+  });
 }
