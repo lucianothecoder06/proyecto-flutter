@@ -28,6 +28,37 @@ final class ServerFailure extends Failure {
   final int? statusCode;
 }
 
+/// La respuesta GraphQL trae `errors` (RNF-RES-05). PokeAPI los devuelve con
+/// HTTP 200: la consulta llegó, pero no se pudo resolver. Es un error de
+/// datos, no de red, así que repetir la misma consulta no lo arregla.
+final class GraphQLFailure extends ServerFailure {
+  const GraphQLFailure(
+    super.message, {
+    this.errors = const [],
+    super.statusCode,
+    super.cause,
+  });
+
+  /// Mensaje de cada error, en el orden en que llegaron.
+  final List<String> errors;
+}
+
+/// Respuesta parcial: `data` y `errors` a la vez (RNF-RES-05).
+///
+/// No se guarda nada de una página parcial: le faltarían campos y el upsert
+/// pisaría datos buenos con nulos. [partialData] queda solo para depurar.
+final class PartialResponseFailure extends GraphQLFailure {
+  const PartialResponseFailure(
+    super.message, {
+    required this.partialData,
+    super.errors,
+    super.statusCode,
+    super.cause,
+  });
+
+  final Map<String, dynamic> partialData;
+}
+
 /// La respuesta no tiene la forma esperada.
 final class ParsingFailure extends Failure {
   const ParsingFailure(super.message, {super.cause});

@@ -12,7 +12,10 @@ import 'pokemon_queries.dart';
 /// Errores: nunca deja escapar una [DioException]. Todo termina en un
 /// [Failure] del dominio:
 /// - sin red, tiempo agotado o conexión cortada → [NetworkFailure]
-/// - HTTP 4xx/5xx o `errors` en la respuesta GraphQL → [ServerFailure]
+/// - HTTP 4xx/5xx → [ServerFailure]
+/// - `errors` en la respuesta GraphQL, aunque llegue con HTTP 200 →
+///   [GraphQLFailure]; si además trae `data`, [PartialResponseFailure]
+///   (RNF-RES-05)
 /// - JSON con otra forma → [ParsingFailure]
 class PokemonRemoteDataSource {
   PokemonRemoteDataSource(this._dio, {this.endpoint = PokemonQueries.endpoint});
@@ -73,16 +76,28 @@ class PokemonRemoteDataSource {
       );
     }
 
+    final data = body['data'];
     final errors = body['errors'];
     if (errors is List && errors.isNotEmpty) {
-      throw ServerFailure(
-        '$operationName: ${_firstMessage(errors)}',
+      final messages = _messages(errors);
+      final message = '$operationName: ${messages.join('; ')}';
+      if (data is Map<String, dynamic>) {
+        throw PartialResponseFailure(
+          message,
+          partialData: data,
+          errors: messages,
+          statusCode: response.statusCode,
+          cause: errors,
+        );
+      }
+      throw GraphQLFailure(
+        message,
+        errors: messages,
         statusCode: response.statusCode,
         cause: errors,
       );
     }
 
-    final data = body['data'];
     if (data is! Map<String, dynamic>) {
       throw ParsingFailure('$operationName: falta "data"', cause: body);
     }
@@ -123,9 +138,12 @@ class PokemonRemoteDataSource {
     }
   }
 
-  static String _firstMessage(List<dynamic> errors) {
-    final first = errors.first;
-    final message = first is Map ? first['message'] : null;
-    return message is String ? message : 'error GraphQL';
-  }
+  /// El `message` de cada error GraphQL; si falta, un texto genérico.
+  static List<String> _messages(List<dynamic> errors) => [
+    for (final error in errors)
+      switch (error) {
+        {'message': final String message} => message,
+        _ => 'error GraphQL',
+      },
+  ];
 }

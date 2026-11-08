@@ -79,21 +79,96 @@ void main() {
     expect(logs.single, startsWith('POST Health → 200 en '));
   });
 
-  test('errors de GraphQL → ServerFailure con el mensaje', () async {
-    final adapter = FakeAdapter(
-      (_) async => jsonBody('{"errors":[{"message":"field not found"}]}'),
-    );
+  group('errores GraphQL (RNF-RES-05)', () {
+    test('errors con HTTP 200 → GraphQLFailure con el mensaje', () async {
+      final adapter = FakeAdapter(
+        (_) async => jsonBody('{"errors":[{"message":"field not found"}]}'),
+      );
 
-    expect(
-      sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
-      throwsA(
-        isA<ServerFailure>().having(
-          (f) => f.message,
-          'message',
-          contains('field not found'),
+      await expectLater(
+        sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
+        throwsA(
+          isA<GraphQLFailure>()
+              .having((f) => f.message, 'message', contains('field not found'))
+              .having((f) => f.errors, 'errors', ['field not found'])
+              .having((f) => f.statusCode, 'status', 200),
         ),
-      ),
-    );
+      );
+    });
+
+    test('data: null con errors no cuenta como parcial', () async {
+      final adapter = FakeAdapter(
+        (_) async => jsonBody('{"data":null,"errors":[{"message":"boom"}]}'),
+      );
+
+      await expectLater(
+        sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
+        throwsA(
+          allOf(isA<GraphQLFailure>(), isNot(isA<PartialResponseFailure>())),
+        ),
+      );
+    });
+
+    test('varios errors: los guarda todos, en orden', () async {
+      final adapter = FakeAdapter(
+        (_) async => jsonBody(
+          jsonEncode({
+            'errors': [
+              {'message': 'primero'},
+              {'sin': 'mensaje'},
+              {'message': 'tercero'},
+            ],
+          }),
+        ),
+      );
+
+      await expectLater(
+        sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
+        throwsA(
+          isA<GraphQLFailure>().having((f) => f.errors, 'errors', [
+            'primero',
+            'error GraphQL',
+            'tercero',
+          ]),
+        ),
+      );
+    });
+
+    test('data + errors → PartialResponseFailure con lo que llegó', () async {
+      final adapter = FakeAdapter(
+        (_) async => jsonBody(
+          jsonEncode({
+            'data': {'pokemon': [], 'pokemon_aggregate': null},
+            'errors': [
+              {
+                'message': 'timeout resolving pokemon_aggregate',
+                'path': ['pokemon_aggregate'],
+              },
+            ],
+          }),
+        ),
+      );
+
+      await expectLater(
+        sourceWith(adapter).fetchCatalogPage(limit: 1, offset: 0),
+        throwsA(
+          isA<PartialResponseFailure>()
+              .having((f) => f.partialData, 'partialData', {
+                'pokemon': [],
+                'pokemon_aggregate': null,
+              })
+              .having((f) => f.errors.single, 'error', contains('timeout')),
+        ),
+      );
+    });
+
+    test('checkHealth devuelve false ante errors de GraphQL', () async {
+      final adapter = FakeAdapter(
+        (_) async => jsonBody('{"errors":[{"message":"down"}]}'),
+      );
+
+      expect(await sourceWith(adapter).checkHealth(), isFalse);
+    });
   });
 
   test('HTTP 503 → ServerFailure con el código', () async {
