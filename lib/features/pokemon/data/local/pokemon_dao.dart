@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../domain/entities/catalog_query.dart';
 import 'tables.dart';
 
 part 'pokemon_dao.g.dart';
@@ -25,6 +26,113 @@ class PokemonDao extends DatabaseAccessor<AppDatabase> with _$PokemonDaoMixin {
   Stream<List<CatalogEntry>> watchCatalog() =>
       _withTypes().watch().map(_groupByPokemon);
 
+  /// Catálogo con la búsqueda, los filtros y el orden de [query] aplicados
+  /// en SQL (RF-FIL-01 · RF-FIL-03 · RNF-REN-02). Igual que [watchCatalog],
+  /// vuelve a emitir cuando cambia cualquiera de las tres tablas.
+  ///
+  /// - Búsqueda: subcadena del nombre sin distinguir mayúsculas (`chu`
+  ///   encuentra `pikachu`); ver [searchPattern].
+  /// - Tipos: el Pokémon debe tener **todos** los tipos elegidos. Como nadie
+  ///   tiene más de dos, elegir tres da una lista vacía.
+  /// - Generación: igualdad sobre `generation_id`.
+  /// - Orden: el campo y la dirección de [query]; los empates se resuelven
+  ///   por `dex_number` (ascendente, salvo que ese sea el campo elegido) y
+  ///   luego por `id` ascendente, así la lista no baila entre emisiones. Los `base_stat_total` nulos (filas de la v1 aún sin
+  ///   resincronizar) van al final en ambas direcciones.
+  ///
+  /// Los tipos de cada Pokémon salen en la misma consulta (un JOIN), sin una
+  /// consulta extra por fila. El filtro por tipo va en un subselect sobre
+  /// `pokemon.id`, no sobre las filas del JOIN, para que el Pokémon conserve
+  /// también el tipo que no se eligió.
+  Stream<List<CatalogEntry>> watchCatalogFiltered(CatalogQuery query) =>
+      _filtered(query).watch().map(_groupByPokemon);
+
+  /// Patrón `LIKE` para [searchText], o `null` si no hay nada que buscar.
+  ///
+  /// Recorta, pasa a minúsculas y cambia los espacios por guiones, que es
+  /// como PokeAPI escribe los nombres (`mr mime` → `mr-mime`). `%`, `_` y la
+  /// barra invertida se escapan con `\` para que cuenten como texto y no
+  /// como comodines. `LIKE` ya ignora mayúsculas en ASCII, que es lo único
+  /// que hay en los nombres de PokeAPI.
+  ///
+  /// Es subcadena y no prefijo: con ~1300 filas el recorrido completo es
+  /// inmediato, y el índice de `name` tampoco serviría para un prefijo
+  /// porque SQLite solo lo aprovecha en `LIKE` con `COLLATE NOCASE`.
+  static String? searchPattern(String searchText) {
+    final text = searchText.trim().toLowerCase().replaceAll(
+      RegExp(r'\s+'),
+      '-',
+    );
+    if (text.isEmpty) return null;
+    final escaped = text.replaceAllMapped(
+      RegExp(r'[\\%_]'),
+      (m) => '\\${m[0]}',
+    );
+    return '%$escaped%';
+  }
+
+  /// La sentencia de [watchCatalogFiltered] sin ejecutar. Solo para que las
+  /// pruebas revisen su `EXPLAIN QUERY PLAN`.
+  JoinedSelectStatement<HasResultSet, dynamic> filteredStatementForTesting(
+    CatalogQuery query,
+  ) => _filtered(query);
+
+  JoinedSelectStatement<HasResultSet, dynamic> _filtered(CatalogQuery query) {
+    final statement = _joinTypes();
+
+    final pattern = searchPattern(query.searchText);
+    if (pattern != null) {
+      statement.where(pokemonEntries.name.like(pattern, escapeChar: '\\'));
+    }
+
+    final generationId = query.generationId;
+    if (generationId != null) {
+      statement.where(pokemonEntries.generationId.equals(generationId));
+    }
+
+    final typeIds = query.typeIds;
+    if (typeIds.isNotEmpty) {
+      // Pokémon que tienen todos los tipos: se cuentan los tipos distintos
+      // que coinciden. Recorre idx_pokemon_type_type_id.
+      final matching = selectOnly(pokemonTypeEntries)
+        ..addColumns([pokemonTypeEntries.pokemonId])
+        ..where(pokemonTypeEntries.typeId.isIn(typeIds))
+        ..groupBy(
+          [pokemonTypeEntries.pokemonId],
+          having: pokemonTypeEntries.typeId
+              .count(distinct: true)
+              .equals(typeIds.length),
+        );
+      statement.where(pokemonEntries.id.isInQuery(matching));
+    }
+
+    final descending = query.sortDirection == SortDirection.descending;
+    OrderingTerm by(Expression<Object> e) =>
+        descending ? OrderingTerm.desc(e) : OrderingTerm.asc(e);
+
+    statement.orderBy([
+      ...switch (query.sortField) {
+        CatalogSortField.dexNumber => <OrderingTerm>[],
+        CatalogSortField.name => [by(pokemonEntries.name)],
+        // `IS NULL` primero en vez de `NULLS LAST`, que pide SQLite 3.30 y
+        // no está garantizado en todos los Android.
+        CatalogSortField.baseStatTotal => [
+          OrderingTerm.asc(pokemonEntries.baseStatTotal.isNull()),
+          by(pokemonEntries.baseStatTotal),
+        ],
+      },
+      if (query.sortField == CatalogSortField.dexNumber)
+        by(pokemonEntries.dexNumber)
+      else
+        OrderingTerm.asc(pokemonEntries.dexNumber),
+      // Siempre ascendente: dentro de una especie la forma base (id menor)
+      // va antes que sus variantes, también en orden descendente.
+      OrderingTerm.asc(pokemonEntries.id),
+      OrderingTerm.asc(pokemonTypeEntries.slot),
+    ]);
+    return statement;
+  }
+
   /// Un Pokémon con sus tipos, o `null` si no está guardado.
   Future<CatalogEntry?> getEntry(int id) async {
     final query = _withTypes()..where(pokemonEntries.id.equals(id));
@@ -41,6 +149,15 @@ class PokemonDao extends DatabaseAccessor<AppDatabase> with _$PokemonDaoMixin {
 
   /// Pokémon con sus tipos, una fila por par Pokémon–tipo.
   JoinedSelectStatement<HasResultSet, dynamic> _withTypes() {
+    return _joinTypes()..orderBy([
+      OrderingTerm.asc(pokemonEntries.dexNumber),
+      OrderingTerm.asc(pokemonEntries.id),
+      OrderingTerm.asc(pokemonTypeEntries.slot),
+    ]);
+  }
+
+  /// El JOIN con los tipos, sin orden.
+  JoinedSelectStatement<HasResultSet, dynamic> _joinTypes() {
     // LEFT JOIN para que un Pokémon sin tipos guardados no desaparezca.
     return select(pokemonEntries).join([
       leftOuterJoin(
@@ -51,10 +168,6 @@ class PokemonDao extends DatabaseAccessor<AppDatabase> with _$PokemonDaoMixin {
         typeEntries,
         typeEntries.id.equalsExp(pokemonTypeEntries.typeId),
       ),
-    ])..orderBy([
-      OrderingTerm.asc(pokemonEntries.dexNumber),
-      OrderingTerm.asc(pokemonEntries.id),
-      OrderingTerm.asc(pokemonTypeEntries.slot),
     ]);
   }
 
