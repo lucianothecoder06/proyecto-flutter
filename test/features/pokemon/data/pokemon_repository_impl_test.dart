@@ -19,6 +19,7 @@ void main() {
     remote = FakeRemote(150);
     repository = PokemonRepositoryImpl(
       dao: db.pokemonDao,
+      detailDao: db.pokemonDetailDao,
       remote: remote,
       // Sin backoff: aquí solo importa que el error llegue tal cual.
       sync: SyncCoordinator(

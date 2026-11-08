@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_providers.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon.dart';
+import 'package:pokedex/features/pokemon/domain/entities/pokemon_detail.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
@@ -37,6 +38,14 @@ class FakePokemonRepository implements PokemonRepository {
 
   @override
   Future<Pokemon> getPokemon(int id) => throw UnimplementedError();
+
+  @override
+  Stream<PokemonDetail?> watchPokemonDetail(int id) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> refreshPokemonDetail(int id, {bool force = false}) =>
+      throw UnimplementedError();
 
   @override
   Future<bool> isServiceAvailable() async => true;

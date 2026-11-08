@@ -1,4 +1,5 @@
 import '../entities/pokemon.dart';
+import '../entities/pokemon_detail.dart';
 import '../failures/failure.dart';
 
 /// Contrato del repositorio de Pokémon (OF-18).
@@ -21,6 +22,26 @@ abstract interface class PokemonRepository {
   /// Descarga el catálogo por páginas y lo guarda en la base local. Si se
   /// cortó antes, reanuda desde el último offset guardado (PS-07).
   Future<void> syncCatalog();
+
+  /// Ficha completa de un Pokémon (RF-DET), leída de la base local (D6).
+  ///
+  /// - Emite `null` mientras el Pokémon no esté en la base, y un
+  ///   [PokemonDetail] con solo los datos del catálogo
+  ///   (`isDownloaded == false`) si aún no se bajó su ficha.
+  /// - Al escucharlo, si la ficha falta o está vieja, la descarga y la guarda
+  ///   en una sola transacción; entonces vuelve a emitir con la ficha
+  ///   completa. Abrir la misma ficha dos veces seguidas no repite la
+  ///   descarga.
+  /// - Si la descarga falla y no hay ficha guardada, emite el [Failure] como
+  ///   error ([NetworkFailure], [NotFoundFailure]…). Si había una ficha
+  ///   vieja, se queda con ella sin error: sin red se sigue viendo
+  ///   (offline-first).
+  Stream<PokemonDetail?> watchPokemonDetail(int id);
+
+  /// Descarga la ficha de [id] y la guarda en una transacción. Sin [force]
+  /// no hace nada si la guardada es reciente. Termina con un [Failure] si no
+  /// se pudo; lo ya guardado no se toca.
+  Future<void> refreshPokemonDetail(int id, {bool force = false});
 
   /// `true` si PokeAPI responde (IND-02). No lanza: un fallo de red es `false`.
   Future<bool> isServiceAvailable();
