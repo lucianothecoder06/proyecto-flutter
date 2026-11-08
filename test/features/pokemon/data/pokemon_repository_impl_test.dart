@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/database/app_database.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_repository_impl.dart';
+import 'package:pokedex/features/pokemon/data/sync/retry_policy.dart';
 import 'package:pokedex/features/pokemon/data/sync/sync_coordinator.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
@@ -19,7 +20,12 @@ void main() {
     repository = PokemonRepositoryImpl(
       dao: db.pokemonDao,
       remote: remote,
-      sync: SyncCoordinator(database: db, remote: remote),
+      // Sin backoff: aquí solo importa que el error llegue tal cual.
+      sync: SyncCoordinator(
+        database: db,
+        remote: remote,
+        retryPolicy: RetryPolicy.none,
+      ),
     );
   });
 
