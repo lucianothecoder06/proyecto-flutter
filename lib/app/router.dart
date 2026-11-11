@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/widgets/app_shell.dart';
 import '../features/pokemon/presentation/pages/catalog_page.dart';
+import '../features/pokemon/presentation/widgets/data_status_indicator.dart';
 
 abstract final class AppRoutes {
   static const catalog = '/';
@@ -13,7 +14,8 @@ final appRouter = GoRouter(
   initialLocation: AppRoutes.catalog,
   routes: [
     ShellRoute(
-      builder: (context, state, child) => AppShell(child: child),
+      builder: (context, state, child) =>
+          AppShell(indicator: const DataStatusIndicator(), child: child),
       routes: [
         GoRoute(
           path: AppRoutes.catalog,

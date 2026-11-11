@@ -1,0 +1,128 @@
+import 'package:flutter/material.dart' hide ConnectionState;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers/data_status_provider.dart';
+
+/// Indicador global (IND-01): vive en el `AppShell`, encima de todas las
+/// pantallas, y dice con icono y texto si hay conexión con PokeAPI.
+///
+/// Debajo, una línea de origen y vigencia (IND-05) dice de dónde salen los
+/// datos que se ven y desde cuándo. Para lectores de pantalla todo se lee
+/// como una sola etiqueta [Semantics], y como región viva: TalkBack y
+/// VoiceOver anuncian el cambio cuando se corta o vuelve la red.
+class DataStatusIndicator extends ConsumerWidget {
+  const DataStatusIndicator({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(dataStatusProvider);
+    final now = DateTime.now();
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
+    final (icon, title, background, foreground) = switch (status.connection) {
+      ConnectionState.checking => (
+        Icons.cloud_queue,
+        'Comprobando conexión…',
+        colors.surfaceContainerHigh,
+        colors.onSurfaceVariant,
+      ),
+      ConnectionState.syncing => (
+        Icons.cloud_sync,
+        'Sincronizando con PokeAPI',
+        colors.tertiaryContainer,
+        colors.onTertiaryContainer,
+      ),
+      ConnectionState.online => (
+        Icons.cloud_done,
+        'En línea',
+        // Neutro: cuando todo va bien el indicador no debe llamar la
+        // atención; el color fuerte queda para «Sin conexión».
+        colors.surfaceContainerHigh,
+        colors.onSurfaceVariant,
+      ),
+      ConnectionState.offline => (
+        Icons.cloud_off,
+        'Sin conexión',
+        colors.errorContainer,
+        colors.onErrorContainer,
+      ),
+    };
+    final detail = originAndValidity(status, now);
+
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: '$title. $detail',
+      excludeSemantics: true,
+      child: Material(
+        color: background,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: foreground),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: text.labelLarge?.copyWith(color: foreground),
+                      ),
+                      Text(
+                        detail,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(color: foreground),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Línea de origen y vigencia (IND-05), por ejemplo
+/// «Datos del teléfono · actualizados hace 5 min».
+String originAndValidity(DataStatus status, DateTime now) {
+  final sync = status.sync;
+  final hasData = sync.lastCompletedAt != null || sync.savedCount > 0;
+
+  if (status.connection == ConnectionState.syncing) {
+    final total = sync.totalCount;
+    return total == null
+        ? 'Descargando el catálogo de PokeAPI'
+        : 'Descargando de PokeAPI · ${sync.savedCount} de $total guardados';
+  }
+  if (!hasData) {
+    return status.connection == ConnectionState.offline
+        ? 'Sin datos guardados todavía'
+        : 'El catálogo aún no se ha descargado';
+  }
+
+  final validity = switch (sync.lastCompletedAt) {
+    final at? => 'actualizados ${relativeTime(at, now)}',
+    null => 'catálogo incompleto',
+  };
+  return 'Datos del teléfono · $validity';
+}
+
+/// «hace un momento», «hace 5 min», «hace 3 h», «hace 2 días»…
+String relativeTime(DateTime at, DateTime now) {
+  final diff = now.difference(at);
+  if (diff.inMinutes < 1) return 'hace un momento';
+  if (diff.inHours < 1) return 'hace ${diff.inMinutes} min';
+  if (diff.inDays < 1) return 'hace ${diff.inHours} h';
+  if (diff.inDays == 1) return 'ayer';
+  return 'hace ${diff.inDays} días';
+}

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/pokemon.dart';
 import '../providers/catalog_provider.dart';
+import '../providers/data_status_provider.dart';
 import '../widgets/catalog_states.dart';
 import '../widgets/pokemon_tile.dart';
 
@@ -19,6 +20,8 @@ class CatalogPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
     final sync = ref.watch(catalogSyncProvider);
+    final isIncomplete =
+        ref.watch(syncStatusProvider).value?.isIncomplete ?? true;
 
     void retrySync() => ref.invalidate(catalogSyncProvider);
 
@@ -42,7 +45,11 @@ class CatalogPage extends ConsumerWidget {
             // Quedaron páginas guardadas pero la descarga se cortó: se sigue
             // mostrando lo que hay y se ofrece retomarla.
             if (sync case AsyncError(:final error, isLoading: false))
-              CatalogSyncErrorBanner(error: error, onRetry: retrySync),
+              CatalogSyncErrorBanner(
+                error: error,
+                onRetry: retrySync,
+                isIncomplete: isIncomplete,
+              ),
             Expanded(child: _CatalogList(pokemon: value)),
           ],
         ),

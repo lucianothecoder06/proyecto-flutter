@@ -1,4 +1,5 @@
 import '../entities/pokemon.dart';
+import '../entities/sync_status.dart';
 import '../failures/failure.dart';
 
 /// Contrato del repositorio de Pokémon (OF-18).
@@ -21,6 +22,10 @@ abstract interface class PokemonRepository {
   /// Descarga el catálogo por páginas y lo guarda en la base local. Si se
   /// cortó antes, reanuda desde el último offset guardado (PS-07).
   Future<void> syncCatalog();
+
+  /// Origen y vigencia de los datos guardados (IND-05). Vuelve a emitir cada
+  /// vez que la sincronización guarda una página o termina.
+  Stream<SyncStatus> watchSyncStatus();
 
   /// `true` si PokeAPI responde (IND-02). No lanza: un fallo de red es `false`.
   Future<bool> isServiceAvailable();

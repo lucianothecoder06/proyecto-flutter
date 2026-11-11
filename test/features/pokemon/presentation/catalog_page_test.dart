@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_providers.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
+import 'package:pokedex/features/pokemon/domain/entities/sync_status.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex/features/pokemon/presentation/pages/catalog_page.dart';
@@ -15,6 +16,11 @@ import 'package:pokedex/features/pokemon/presentation/widgets/catalog_states.dar
 /// termina (o falla) cada sincronización.
 class FakePokemonRepository implements PokemonRepository {
   final controller = StreamController<List<Pokemon>>.broadcast();
+  final syncStatus = StreamController<SyncStatus>.broadcast();
+
+  /// Respuesta del health check (IND-02).
+  var available = true;
+  var healthChecks = 0;
   var watchCalls = 0;
   var syncCalls = 0;
   var _sync = Completer<void>();
@@ -39,7 +45,13 @@ class FakePokemonRepository implements PokemonRepository {
   Future<Pokemon> getPokemon(int id) => throw UnimplementedError();
 
   @override
-  Future<bool> isServiceAvailable() async => true;
+  Stream<SyncStatus> watchSyncStatus() => syncStatus.stream;
+
+  @override
+  Future<bool> isServiceAvailable() async {
+    healthChecks++;
+    return available;
+  }
 }
 
 Pokemon pokemon(int dex, String name) => Pokemon(
@@ -169,6 +181,25 @@ void main() {
 
       expect(repository.syncCalls, 2);
       expect(find.byType(CatalogSyncErrorBanner), findsNothing);
+    });
+
+    testWidgets('si ya hubo una pasada completa, avisa que no se actualizó', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      repository.controller.add([pokemon(1, 'bulbasaur')]);
+      repository.syncStatus.add(
+        SyncStatus(lastCompletedAt: DateTime(2026, 11, 10), savedCount: 1),
+      );
+      repository.failSync(const NetworkFailure('sin red'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.textContaining('No se pudo actualizar el catálogo.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Catálogo incompleto'), findsNothing);
     });
 
     testWidgets('falla la lectura de la base: «Reintentar» vuelve a leer', (

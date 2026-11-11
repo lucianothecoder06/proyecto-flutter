@@ -137,6 +137,12 @@ class SyncCoordinator {
     );
   }
 
+  /// Fila del catálogo en `sync_metadata`, o `null` si nunca se sincronizó.
+  /// Drift vuelve a emitir cada vez que se guarda una página o termina.
+  Stream<SyncMetadataRow?> watchMetadata() => (_db.select(
+    _db.syncMetadataEntries,
+  )..where((m) => m.resource.equals(catalogResource))).watchSingleOrNull();
+
   Future<SyncMetadataRow?> _readMetadata() => _write(
     () => (_db.select(
       _db.syncMetadataEntries,

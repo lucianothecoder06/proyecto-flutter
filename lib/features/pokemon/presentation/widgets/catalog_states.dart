@@ -74,15 +74,21 @@ class CatalogError extends StatelessWidget {
 
 /// La descarga se cortó pero ya hay Pokémon guardados: se avisa encima de la
 /// lista sin taparla, y [onRetry] retoma desde el último offset (PS-07).
+///
+/// [isIncomplete] distingue los dos casos: faltan Pokémon porque nunca
+/// terminó una descarga completa, o están todos y solo falló la
+/// actualización.
 class CatalogSyncErrorBanner extends StatelessWidget {
   const CatalogSyncErrorBanner({
     required this.error,
     required this.onRetry,
+    this.isIncomplete = true,
     super.key,
   });
 
   final Object error;
   final VoidCallback onRetry;
+  final bool isIncomplete;
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +103,8 @@ class CatalogSyncErrorBanner extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Catálogo incompleto. ${failureMessage(error)}',
+                '${isIncomplete ? 'Catálogo incompleto.' : 'No se pudo actualizar el catálogo.'} '
+                '${failureMessage(error)}',
                 style: TextStyle(color: colors.onErrorContainer),
               ),
             ),

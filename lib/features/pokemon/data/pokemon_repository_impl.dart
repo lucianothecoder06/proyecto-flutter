@@ -1,4 +1,5 @@
 import '../domain/entities/pokemon.dart';
+import '../domain/entities/sync_status.dart';
 import '../domain/failures/failure.dart';
 import '../domain/repositories/pokemon_repository.dart';
 import 'local/pokemon_dao.dart';
@@ -44,6 +45,23 @@ class PokemonRepositoryImpl implements PokemonRepository {
 
   @override
   Future<void> syncCatalog() => _sync.syncCatalog();
+
+  @override
+  Stream<SyncStatus> watchSyncStatus() => _sync
+      .watchMetadata()
+      .map(
+        (meta) => meta == null
+            ? SyncStatus.never
+            : SyncStatus(
+                lastCompletedAt: meta.completedAt,
+                savedCount: meta.cursorOffset,
+                totalCount: meta.totalCount,
+                isIncomplete: meta.completedAt == null,
+              ),
+      )
+      .handleError(
+        (Object e) => throw _toFailure(e, 'No se pudo leer la sincronización'),
+      );
 
   @override
   Future<bool> isServiceAvailable() => _remote.checkHealth();
