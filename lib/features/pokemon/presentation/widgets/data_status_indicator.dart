@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide ConnectionState;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/data_status_provider.dart';
@@ -20,20 +20,20 @@ class DataStatusIndicator extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    final (icon, title, background, foreground) = switch (status.connection) {
-      ConnectionState.checking => (
+    final (icon, title, background, foreground) = switch (status.state) {
+      IndicatorState.checking => (
         Icons.cloud_queue,
         'Comprobando conexión…',
         colors.surfaceContainerHigh,
         colors.onSurfaceVariant,
       ),
-      ConnectionState.syncing => (
+      IndicatorState.syncing => (
         Icons.cloud_sync,
         'Sincronizando con PokeAPI',
         colors.tertiaryContainer,
         colors.onTertiaryContainer,
       ),
-      ConnectionState.online => (
+      IndicatorState.online => (
         Icons.cloud_done,
         'En línea',
         // Neutro: cuando todo va bien el indicador no debe llamar la
@@ -41,9 +41,15 @@ class DataStatusIndicator extends ConsumerWidget {
         colors.surfaceContainerHigh,
         colors.onSurfaceVariant,
       ),
-      ConnectionState.offline => (
+      IndicatorState.offline => (
         Icons.cloud_off,
         'Sin conexión',
+        colors.errorContainer,
+        colors.onErrorContainer,
+      ),
+      IndicatorState.serviceUnavailable => (
+        Icons.cloud_off,
+        'PokeAPI no responde',
         colors.errorContainer,
         colors.onErrorContainer,
       ),
@@ -98,14 +104,15 @@ String originAndValidity(DataStatus status, DateTime now) {
   final sync = status.sync;
   final hasData = sync.lastCompletedAt != null || sync.savedCount > 0;
 
-  if (status.connection == ConnectionState.syncing) {
+  if (status.state == IndicatorState.syncing) {
     final total = sync.totalCount;
     return total == null
         ? 'Descargando el catálogo de PokeAPI'
         : 'Descargando de PokeAPI · ${sync.savedCount} de $total guardados';
   }
   if (!hasData) {
-    return status.connection == ConnectionState.offline
+    return status.state == IndicatorState.offline ||
+            status.state == IndicatorState.serviceUnavailable
         ? 'Sin datos guardados todavía'
         : 'El catálogo aún no se ha descargado';
   }

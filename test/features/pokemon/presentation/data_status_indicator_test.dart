@@ -1,9 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart' hide ConnectionState;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pokedex/core/connectivity/connectivity_monitor.dart';
+import 'package:pokedex/core/connectivity/connectivity_providers.dart';
+import 'package:pokedex/core/connectivity/connectivity_status.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_providers.dart';
 import 'package:pokedex/features/pokemon/domain/entities/sync_status.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
@@ -11,6 +13,19 @@ import 'package:pokedex/features/pokemon/presentation/providers/data_status_prov
 import 'package:pokedex/features/pokemon/presentation/widgets/data_status_indicator.dart';
 
 import 'catalog_page_test.dart';
+
+/// Monitor falso: la prueba decide qué estado de conectividad se publica y
+/// cuenta las comprobaciones pedidas.
+class FakeMonitor extends Fake implements ConnectivityMonitor {
+  final controller = StreamController<ConnectivityStatus>.broadcast();
+  var refreshes = 0;
+
+  @override
+  Stream<ConnectivityStatus> get status => controller.stream;
+
+  @override
+  Future<void> refresh() async => refreshes++;
+}
 
 /// Streams y futures de los providers se resuelven en microtareas; unos
 /// pocos frames bastan para que todo llegue al widget.
@@ -22,26 +37,30 @@ Future<void> settle(WidgetTester tester) async {
 
 void main() {
   late FakePokemonRepository repository;
+  late FakeMonitor monitor;
 
-  setUp(() => repository = FakePokemonRepository());
+  setUp(() {
+    repository = FakePokemonRepository();
+    monitor = FakeMonitor();
+  });
   tearDown(() {
     repository.controller.close();
     repository.syncStatus.close();
+    monitor.controller.close();
   });
 
-  /// Monta el indicador solo. Al observar [catalogSyncProvider] lanza la
+  /// Monta el indicador solo. Al observar `catalogSyncProvider` lanza la
   /// descarga; salvo que la prueba quiera verla en curso ([syncing]), se da
   /// por terminada para ver el estado de la conexión.
   Future<void> pumpIndicator(
     WidgetTester tester, {
     bool syncing = false,
-    List<Override> overrides = const [],
   }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           pokemonRepositoryProvider.overrideWithValue(repository),
-          ...overrides,
+          connectivityMonitorProvider.overrideWithValue(monitor),
         ],
         child: const MaterialApp(home: Scaffold(body: DataStatusIndicator())),
       ),
@@ -52,26 +71,25 @@ void main() {
     }
   }
 
-  /// Emite un estado guardado y deja que llegue hasta el widget.
+  Future<void> connectivity(WidgetTester tester, ConnectivityStatus s) async {
+    monitor.controller.add(s);
+    await settle(tester);
+  }
+
   Future<void> emit(WidgetTester tester, SyncStatus status) async {
     repository.syncStatus.add(status);
     await settle(tester);
   }
 
   final yesterday = DateTime.now().subtract(const Duration(hours: 26));
+  final saved = SyncStatus(
+    lastCompletedAt: yesterday,
+    savedCount: 1351,
+    totalCount: 1351,
+  );
 
-  testWidgets('mientras no responde el health check: comprobando', (
-    tester,
-  ) async {
-    // Health check que nunca responde.
-    await pumpIndicator(
-      tester,
-      overrides: [
-        serviceAvailableProvider.overrideWith(
-          (ref) => Completer<bool>().future,
-        ),
-      ],
-    );
+  testWidgets('sin primer health check: comprobando', (tester) async {
+    await pumpIndicator(tester);
 
     expect(find.text('Comprobando conexión…'), findsOneWidget);
     expect(find.byIcon(Icons.cloud_queue), findsOneWidget);
@@ -81,14 +99,8 @@ void main() {
     tester,
   ) async {
     await pumpIndicator(tester);
-    await emit(
-      tester,
-      SyncStatus(
-        lastCompletedAt: yesterday,
-        savedCount: 1351,
-        totalCount: 1351,
-      ),
-    );
+    await connectivity(tester, ConnectivityStatus.online);
+    await emit(tester, saved);
 
     expect(find.byIcon(Icons.cloud_done), findsOneWidget);
     expect(find.text('En línea'), findsOneWidget);
@@ -98,32 +110,27 @@ void main() {
   testWidgets('sin red: lo dice y sigue indicando de cuándo son los datos', (
     tester,
   ) async {
-    repository.available = false;
     await pumpIndicator(tester);
-    await emit(
-      tester,
-      SyncStatus(
-        lastCompletedAt: yesterday,
-        savedCount: 1351,
-        totalCount: 1351,
-      ),
-    );
+    await connectivity(tester, ConnectivityStatus.offline);
+    await emit(tester, saved);
 
     expect(find.byIcon(Icons.cloud_off), findsOneWidget);
     expect(find.text('Sin conexión'), findsOneWidget);
     expect(find.textContaining('actualizados ayer'), findsOneWidget);
   });
 
-  testWidgets('sin red ni datos guardados', (tester) async {
-    repository.available = false;
+  testWidgets('con red pero sin PokeAPI', (tester) async {
     await pumpIndicator(tester);
+    await connectivity(tester, ConnectivityStatus.serviceUnavailable);
     await emit(tester, SyncStatus.never);
 
+    expect(find.text('PokeAPI no responde'), findsOneWidget);
     expect(find.text('Sin datos guardados todavía'), findsOneWidget);
   });
 
   testWidgets('durante la descarga muestra el progreso', (tester) async {
     await pumpIndicator(tester, syncing: true);
+    await connectivity(tester, ConnectivityStatus.online);
     await emit(
       tester,
       const SyncStatus(savedCount: 300, totalCount: 1351, isIncomplete: true),
@@ -136,47 +143,26 @@ void main() {
     );
   });
 
-  testWidgets('si la descarga falla, vuelve a comprobar la conexión', (
+  testWidgets('si la descarga falla, pide al monitor comprobar ya', (
     tester,
   ) async {
     await pumpIndicator(tester, syncing: true);
     await settle(tester);
-    final checks = repository.healthChecks;
+    expect(monitor.refreshes, 0);
 
-    repository.available = false;
     repository.failSync(const NetworkFailure('sin red'));
     await settle(tester);
 
-    expect(repository.healthChecks, greaterThan(checks));
-    expect(find.text('Sin conexión'), findsOneWidget);
-  });
-
-  testWidgets('repite el health check cada intervalo', (tester) async {
-    await pumpIndicator(tester);
-    await tester.pump();
-    expect(find.text('En línea'), findsOneWidget);
-
-    repository.available = false;
-    await tester.pump(const Duration(seconds: 20));
-    await settle(tester);
-
-    expect(find.text('Sin conexión'), findsOneWidget);
+    expect(monitor.refreshes, 1);
   });
 
   testWidgets('se lee como una sola etiqueta Semantics (IND-01)', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    repository.available = false;
     await pumpIndicator(tester);
-    await emit(
-      tester,
-      SyncStatus(
-        lastCompletedAt: yesterday,
-        savedCount: 1351,
-        totalCount: 1351,
-      ),
-    );
+    await connectivity(tester, ConnectivityStatus.offline);
+    await emit(tester, saved);
 
     expect(
       tester.getSemantics(find.byType(DataStatusIndicator)),
@@ -207,7 +193,7 @@ void main() {
     () {
       final line = originAndValidity(
         DataStatus(
-          connection: ConnectionState.offline,
+          state: IndicatorState.offline,
           sync: SyncStatus(
             lastCompletedAt: DateTime(2026, 11, 11, 11, 55),
             savedCount: 200,

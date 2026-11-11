@@ -20,10 +20,6 @@ import 'package:pokedex/features/pokemon/presentation/widgets/catalog_states.dar
 class FakePokemonRepository implements PokemonRepository {
   final controller = StreamController<List<Pokemon>>.broadcast();
   final syncStatus = StreamController<SyncStatus>.broadcast();
-
-  /// Respuesta del health check (IND-02).
-  var available = true;
-  var healthChecks = 0;
   var watchCalls = 0;
   var syncCalls = 0;
   var _sync = Completer<void>();
@@ -59,10 +55,7 @@ class FakePokemonRepository implements PokemonRepository {
   Stream<SyncStatus> watchSyncStatus() => syncStatus.stream;
 
   @override
-  Future<bool> isServiceAvailable() async {
-    healthChecks++;
-    return available;
-  }
+  Future<bool> isServiceAvailable() async => true;
 
   @override
   Stream<PokemonDetail?> watchPokemonDetail(int id) =>
