@@ -14,6 +14,7 @@ class Pokemon {
     this.isDefault = true,
     this.artworkUrl,
     this.spriteUrl,
+    this.baseStatTotal,
   });
 
   /// Id de PokeAPI. Distingue las formas alternativas de una misma especie.
@@ -34,6 +35,10 @@ class Pokemon {
   final String? artworkUrl;
   final String? spriteUrl;
 
+  /// Suma de las seis estadísticas base, para ordenar por ella (RF-FIL-03).
+  /// Nula si aún no se sincronizó con un catálogo que la traiga.
+  final int? baseStatTotal;
+
   PokemonType get primaryType => types.first;
   PokemonType? get secondaryType => types.length > 1 ? types[1] : null;
 
@@ -47,6 +52,7 @@ class Pokemon {
       other.isDefault == isDefault &&
       other.artworkUrl == artworkUrl &&
       other.spriteUrl == spriteUrl &&
+      other.baseStatTotal == baseStatTotal &&
       _sameTypes(other.types, types);
 
   @override
@@ -58,6 +64,7 @@ class Pokemon {
     isDefault,
     artworkUrl,
     spriteUrl,
+    baseStatTotal,
     Object.hashAll(types),
   );
 

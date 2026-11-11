@@ -10,11 +10,16 @@ import 'package:drift/drift.dart';
 /// (RNF-RES-04) no crea duplicados al sincronizar varias veces.
 ///
 /// Índices de RNF-REN-02: búsqueda por nombre, filtro por generación y orden
-/// por número de Pokédex.
+/// por número de Pokédex; y desde el esquema v2, orden por total base
+/// (RF-FIL-03).
+///
+/// Las columnas añadidas en v2 son todas opcionales: las filas que ya había
+/// en v1 siguen siendo válidas y el detalle las rellena al abrirse (RF-DET).
 @DataClassName('PokemonRow')
 @TableIndex(name: 'idx_pokemon_name', columns: {#name})
 @TableIndex(name: 'idx_pokemon_generation_id', columns: {#generationId})
 @TableIndex(name: 'idx_pokemon_dex_number', columns: {#dexNumber})
+@TableIndex(name: 'idx_pokemon_base_stat_total', columns: {#baseStatTotal})
 class PokemonEntries extends Table {
   @override
   String get tableName => 'pokemon';
@@ -31,6 +36,21 @@ class PokemonEntries extends Table {
   /// Pueden faltar en algunas formas (PS-08); la UI usa una silueta.
   TextColumn get artworkUrl => text().nullable()();
   TextColumn get spriteUrl => text().nullable()();
+
+  /// Suma de las seis estadísticas base (v2). La rellena la sincronización
+  /// del catálogo con el agregado de PokeAPI; nula en filas guardadas por la
+  /// v1 hasta la siguiente sincronización.
+  IntColumn get baseStatTotal => integer().nullable()();
+
+  /// Altura en decímetros y peso en hectogramos, como los da PokeAPI (v2).
+  IntColumn get height => integer().nullable()();
+  IntColumn get weight => integer().nullable()();
+  TextColumn get shinyArtworkUrl => text().nullable()();
+  TextColumn get shinySpriteUrl => text().nullable()();
+
+  /// Cuándo se guardó el detalle por última vez (v2). Nulo si nunca se abrió
+  /// la ficha: entonces solo están los campos del catálogo.
+  DateTimeColumn get detailFetchedAt => dateTime().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

@@ -5,6 +5,7 @@ import '../../domain/failures/failure.dart';
 import '../mappers/pokemon_mapper.dart';
 import '../remote/dtos/catalog_page_dto.dart';
 import '../remote/pokemon_remote_data_source.dart';
+import 'retry_policy.dart';
 
 /// Descarga el catálogo de PokeAPI y lo guarda en la base local (OF-02).
 ///
@@ -16,15 +17,25 @@ import '../remote/pokemon_remote_data_source.dart';
 /// - Upsert por id (RNF-RES-04): sincronizar varias veces no duplica filas.
 /// - Single-flight (RNF-RES-03): si ya hay una sincronización en curso, una
 ///   segunda llamada recibe el mismo `Future` en vez de lanzar otra.
+/// - Backoff (RNF-RES-02 · OF-15): cada página se pide con [retryPolicy];
+///   los intentos vuelven a empezar en la página siguiente. Las esperas
+///   ocurren dentro del mismo `Future` compartido, así que el single-flight
+///   las cubre, y si se agotan los intentos el cursor sigue apuntando a la
+///   página que falló para reanudar desde ahí.
 ///
 /// Errores: termina con el [Failure] de la fuente remota, o con
 /// [StorageFailure] si falla Drift.
+///
+/// [delay] solo se sustituye en pruebas, para no esperar de verdad.
 class SyncCoordinator {
   SyncCoordinator({
     required AppDatabase database,
     required this._remote,
     this.pageSize = 100,
-  }) : _db = database;
+    this.retryPolicy = const RetryPolicy(),
+    Delay? delay,
+  }) : _db = database,
+       _delay = delay ?? _sleep;
 
   /// Clave de la fila del catálogo en `sync_metadata`.
   static const catalogResource = 'catalog';
@@ -32,6 +43,8 @@ class SyncCoordinator {
   final AppDatabase _db;
   final PokemonRemoteDataSource _remote;
   final int pageSize;
+  final RetryPolicy retryPolicy;
+  final Delay _delay;
 
   Future<void>? _inFlight;
 
@@ -49,9 +62,10 @@ class SyncCoordinator {
     var total = resume.totalCount;
 
     while (total == null || offset < total) {
-      final page = await _remote.fetchCatalogPage(
-        limit: pageSize,
-        offset: offset,
+      final from = offset;
+      final page = await retryPolicy.run(
+        () => _remote.fetchCatalogPage(limit: pageSize, offset: from),
+        delay: _delay,
       );
       total = page.totalCount;
       if (page.pokemon.isEmpty) break;
@@ -170,6 +184,9 @@ class SyncCoordinator {
   }
 
   static DateTime _now() => DateTime.now();
+
+  static Future<void> _sleep(Duration duration) =>
+      Future<void>.delayed(duration);
 }
 
 /// Punto de partida de una sincronización.

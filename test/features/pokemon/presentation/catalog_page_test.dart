@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_providers.dart';
+import 'package:pokedex/features/pokemon/domain/entities/catalog_completeness.dart';
+import 'package:pokedex/features/pokemon/domain/entities/catalog_query.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon.dart';
+import 'package:pokedex/features/pokemon/domain/entities/pokemon_detail.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 import 'package:pokedex/features/pokemon/domain/entities/sync_status.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
@@ -32,6 +35,14 @@ class FakePokemonRepository implements PokemonRepository {
   }
 
   @override
+  Stream<List<Pokemon>> watchFilteredCatalog(CatalogQuery query) =>
+      throw UnimplementedError();
+
+  @override
+  Stream<CatalogCompleteness> watchCatalogCompleteness() =>
+      throw UnimplementedError();
+
+  @override
   Future<void> syncCatalog() {
     syncCalls++;
     _sync = Completer<void>();
@@ -52,6 +63,14 @@ class FakePokemonRepository implements PokemonRepository {
     healthChecks++;
     return available;
   }
+
+  @override
+  Stream<PokemonDetail?> watchPokemonDetail(int id) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> refreshPokemonDetail(int id, {bool force = false}) =>
+      throw UnimplementedError();
 }
 
 Pokemon pokemon(int dex, String name) => Pokemon(
