@@ -219,6 +219,29 @@ void main() {
     });
   });
 
+  test('una pasada nueva cortada conserva la fecha de la anterior', () async {
+    await sync.syncCatalog();
+    final completed = (await metadata()).completedAt;
+    // Drift guarda segundos: la segunda pasada debe empezar en otro segundo.
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+
+    remote
+      ..failAt = ((offset) => offset == 100 ? const NetworkFailure('x') : null)
+      ..requests.clear();
+    await expectLater(sync.syncCatalog(), throwsA(isA<NetworkFailure>()));
+    final meta = await metadata();
+
+    expect(meta.completedAt, completed);
+    expect(meta.startedAt!.isAfter(meta.completedAt!), isTrue);
+
+    // Al volver la red, retoma la pasada cortada en vez de empezar de 0.
+    remote
+      ..failAt = null
+      ..requests.clear();
+    await sync.syncCatalog();
+    expect(remote.requests, [100, 200]);
+  });
+
   test('si cambian los tipos de un Pokémon, no quedan slots viejos', () async {
     remote.typesFor = (_) => const [
       PokemonTypeSlotDto(slot: 1, typeId: 12, typeName: 'grass'),

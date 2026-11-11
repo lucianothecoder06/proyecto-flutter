@@ -70,19 +70,24 @@ class SyncCoordinator {
 
   /// Decide desde dónde empezar y lo deja escrito en `sync_metadata` (PS-07).
   ///
-  /// - Nunca se sincronizó, o la última terminó (`completedAt` no nulo):
-  ///   empieza de 0 con un `startedAt` nuevo. Es una pasada completa que
-  ///   actualiza por upsert lo que ya había.
-  /// - La última quedó a medias (`completedAt` nulo): sigue desde
-  ///   `cursorOffset` y conserva el `startedAt` original, así en el
-  ///   Database Inspector se ve que es la misma sincronización retomada.
+  /// - Nunca se sincronizó, o la última terminó (`completedAt` igual o
+  ///   posterior a `startedAt`): empieza de 0 con un `startedAt` nuevo. Es
+  ///   una pasada completa que actualiza por upsert lo que ya había.
+  /// - La última quedó a medias (`completedAt` nulo o anterior a
+  ///   `startedAt`): sigue desde `cursorOffset` y conserva el `startedAt`
+  ///   original, así en el Database Inspector se ve que es la misma
+  ///   sincronización retomada.
+  ///
+  /// `completedAt` no se borra al empezar: guarda cuándo terminó la última
+  /// pasada completa, que es la vigencia que enseña el indicador (IND-05).
+  /// Si la app abre sin red, esa fecha sigue ahí.
   ///
   /// Como el cursor se guarda en la misma transacción que su página, nunca
   /// apunta más allá de lo guardado: cerrar la app o perder la red a mitad
   /// de una página solo obliga a repetir esa página.
   Future<_Resume> _begin() async {
     final meta = await _readMetadata();
-    final resuming = meta != null && meta.completedAt == null;
+    final resuming = meta != null && !_isFinished(meta);
 
     if (resuming) {
       return _Resume(offset: meta.cursorOffset, totalCount: meta.totalCount);
@@ -96,7 +101,6 @@ class SyncCoordinator {
               resource: catalogResource,
               cursorOffset: const Value(0),
               startedAt: Value(_now()),
-              completedAt: const Value(null),
             ),
           ),
     );
@@ -148,6 +152,15 @@ class SyncCoordinator {
     } catch (e) {
       throw StorageFailure('No se pudo guardar el catálogo', cause: e);
     }
+  }
+
+  /// La pasada registrada en [meta] terminó. Drift guarda las fechas con
+  /// precisión de segundos, por eso «igual» cuenta como terminada.
+  static bool _isFinished(SyncMetadataRow meta) {
+    final completedAt = meta.completedAt;
+    final startedAt = meta.startedAt;
+    if (completedAt == null) return false;
+    return startedAt == null || !completedAt.isBefore(startedAt);
   }
 
   static DateTime _now() => DateTime.now();

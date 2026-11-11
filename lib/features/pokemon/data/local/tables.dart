@@ -84,7 +84,9 @@ class FavoriteEntries extends Table {
 
 /// Estado de cada sincronización, una fila por recurso (por ahora solo
 /// `catalog`). `cursorOffset` es el siguiente offset a pedir, para reanudar
-/// tras un corte (PS-07); `completedAt` queda nulo mientras no termine.
+/// tras un corte (PS-07); `completedAt` es cuándo terminó la última pasada
+/// completa (nulo si nunca terminó), y si `startedAt` es posterior la pasada
+/// actual quedó a medias.
 @DataClassName('SyncMetadataRow')
 class SyncMetadataEntries extends Table {
   @override
