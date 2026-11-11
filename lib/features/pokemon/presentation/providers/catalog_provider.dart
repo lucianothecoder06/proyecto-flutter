@@ -14,7 +14,9 @@ final catalogProvider = StreamProvider<List<Pokemon>>(
   retry: (_, _) => null,
 );
 
-/// Descarga del catálogo, lanzada al abrir [CatalogPage]. Mientras corre, las
+/// Descarga del catálogo, lanzada en el arranque por `createAppContainer`
+/// sin esperarla (OF-03 · PA-01); si nadie la lanzó antes, la lanza
+/// [CatalogPage] al observarla. Mientras corre, las
 /// páginas ya guardadas aparecen solas en [catalogProvider].
 ///
 /// Termina con el `Failure` de la sincronización; «Reintentar» hace
