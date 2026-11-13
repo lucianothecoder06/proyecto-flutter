@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pokedex/features/pokemon/data/favorites_providers.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_providers.dart';
+import 'package:pokedex/features/pokemon/data/preferences/catalog_preferences_providers.dart';
+import 'package:pokedex/features/pokemon/domain/repositories/catalog_preferences_repository.dart';
+import 'package:pokedex/features/pokemon/domain/repositories/favorites_repository.dart';
 import 'package:pokedex/features/pokemon/domain/entities/catalog_completeness.dart';
 import 'package:pokedex/features/pokemon/domain/entities/catalog_query.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon.dart';
@@ -30,13 +34,23 @@ class FakePokemonRepository implements PokemonRepository {
     return controller.stream;
   }
 
+  final filtered = StreamController<List<Pokemon>>.broadcast();
+  final queries = <CatalogQuery>[];
+  var completeness = const CatalogCompleteness(
+    storedCount: 2,
+    totalCount: 2,
+    isComplete: true,
+  );
+
   @override
-  Stream<List<Pokemon>> watchFilteredCatalog(CatalogQuery query) =>
-      throw UnimplementedError();
+  Stream<List<Pokemon>> watchFilteredCatalog(CatalogQuery query) {
+    queries.add(query);
+    return filtered.stream;
+  }
 
   @override
   Stream<CatalogCompleteness> watchCatalogCompleteness() =>
-      throw UnimplementedError();
+      Stream.value(completeness);
 
   @override
   Future<void> syncCatalog() {
@@ -66,6 +80,40 @@ class FakePokemonRepository implements PokemonRepository {
       throw UnimplementedError();
 }
 
+/// Favoritos en memoria: la página pinta las estrellas sin abrir Drift.
+class FakeFavoritesRepository implements FavoritesRepository {
+  final ids = <int>{};
+
+  @override
+  Stream<Set<int>> watchFavoriteIds() => Stream.value(ids);
+
+  @override
+  Stream<List<Pokemon>> watchFavorites() => Stream.value(const []);
+
+  @override
+  Stream<bool> watchIsFavorite(int pokemonId) =>
+      Stream.value(ids.contains(pokemonId));
+
+  @override
+  Future<bool> toggleFavorite(int pokemonId) async =>
+      ids.remove(pokemonId) ? false : ids.add(pokemonId);
+
+  @override
+  Future<void> addFavorite(int pokemonId) async => ids.add(pokemonId);
+
+  @override
+  Future<void> removeFavorite(int pokemonId) async => ids.remove(pokemonId);
+}
+
+/// Sin consulta guardada: la página arranca con [CatalogQuery.initial].
+class FakeCatalogPreferences implements CatalogPreferencesRepository {
+  @override
+  Future<CatalogQuery> loadCatalogQuery() async => CatalogQuery.initial;
+
+  @override
+  Future<void> saveCatalogQuery(CatalogQuery query) async {}
+}
+
 Pokemon pokemon(int dex, String name) => Pokemon(
   id: dex,
   name: name,
@@ -77,12 +125,23 @@ Pokemon pokemon(int dex, String name) => Pokemon(
 void main() {
   late FakePokemonRepository repository;
 
-  setUp(() => repository = FakePokemonRepository());
+  late FakeFavoritesRepository favorites;
+
+  setUp(() {
+    repository = FakePokemonRepository();
+    favorites = FakeFavoritesRepository();
+  });
   tearDown(() => repository.controller.close());
 
   Future<void> pumpPage(WidgetTester tester) => tester.pumpWidget(
     ProviderScope(
-      overrides: [pokemonRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        pokemonRepositoryProvider.overrideWithValue(repository),
+        favoritesRepositoryProvider.overrideWithValue(favorites),
+        catalogPreferencesRepositoryProvider.overrideWithValue(
+          FakeCatalogPreferences(),
+        ),
+      ],
       child: const MaterialApp(home: CatalogPage()),
     ),
   );
@@ -235,5 +294,83 @@ void main() {
       expect(repository.watchCalls, 2);
       expect(find.text('Bulbasaur'), findsOneWidget);
     });
+  });
+
+  group('favoritos', () {
+    testWidgets('la estrella marca el favorito y lo avisa (RF-FAV-01)', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      repository.controller.add([pokemon(1, 'bulbasaur')]);
+      await tester.pump();
+
+      await tester.tap(find.byTooltip('Agregar Bulbasaur a favoritos'));
+      await tester.pump();
+
+      expect(favorites.ids, {1});
+      expect(find.text('Bulbasaur agregado a favoritos'), findsOneWidget);
+    });
+  });
+
+  group('búsqueda y filtros', () {
+    testWidgets('al escribir pasa al catálogo filtrado en SQL (RF-FIL-01)', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      repository.controller.add([
+        pokemon(1, 'bulbasaur'),
+        pokemon(4, 'charmander'),
+      ]);
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField), 'char');
+      await tester.pump(const Duration(milliseconds: 300));
+      repository.filtered.add([pokemon(4, 'charmander')]);
+      await tester.pump();
+
+      expect(repository.queries.last.searchText, 'char');
+      expect(find.text('Charmander'), findsOneWidget);
+      expect(find.text('Bulbasaur'), findsNothing);
+    });
+
+    testWidgets('sin resultados ofrece limpiar los filtros', (tester) async {
+      await pumpPage(tester);
+      repository.controller.add([pokemon(1, 'bulbasaur')]);
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pump(const Duration(milliseconds: 300));
+      repository.filtered.add([]);
+      await tester.pump();
+
+      expect(find.text('Sin resultados'), findsOneWidget);
+      expect(find.text('Limpiar filtros'), findsOneWidget);
+    });
+
+    testWidgets(
+      'con el catálogo a medias avisa que pueden faltar (RF-FIL-05)',
+      (tester) async {
+        repository.completeness = const CatalogCompleteness(
+          storedCount: 300,
+          totalCount: 1302,
+          isComplete: false,
+        );
+        await pumpPage(tester);
+        repository.controller.add([pokemon(1, 'bulbasaur')]);
+        await tester.pump();
+
+        await tester.enterText(find.byType(TextField), 'bulb');
+        await tester.pump(const Duration(milliseconds: 300));
+        repository.filtered.add([pokemon(1, 'bulbasaur')]);
+        await tester.pump();
+
+        expect(
+          find.text(
+            'Faltan 1002 Pokémon por descargar: puede que falten resultados.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }
