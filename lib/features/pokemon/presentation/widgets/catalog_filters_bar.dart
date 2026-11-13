@@ -159,66 +159,77 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
     CatalogSortField.baseStatTotal => 'Total base',
   };
 
-  Future<void> _showTypesSheet(
-    BuildContext context,
-  ) => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => Consumer(
-      builder: (context, ref, _) {
-        final selected =
-            ref.watch(catalogQueryProvider).value?.typeIds ?? const {};
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Tipo', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 4),
-                Text(
-                  'Elige hasta dos: se muestran los Pokémon que tienen todos los tipos elegidos.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final MapEntry(key: id, value: (_, name, color))
-                        in TypeStyle.all.entries)
-                      FilterChip(
-                        label: Text(name),
-                        selected: selected.contains(id),
-                        showCheckmark: false,
-                        avatar: CircleAvatar(backgroundColor: color, radius: 6),
-                        selectedColor: color.withValues(alpha: 0.25),
-                        onSelected: selected.contains(id) || selected.length < 2
-                            ? (_) => unawaited(_notifier.toggleType(id))
-                            : null,
+  Future<void> _showTypesSheet(BuildContext context) =>
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (context) => Consumer(
+          builder: (context, ref, _) {
+            final selected =
+                ref.watch(catalogQueryProvider).value?.typeIds ?? const {};
+            return SingleChildScrollView(
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Tipo',
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
-                  ],
-                ),
-                if (selected.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  TextButton(
-                    onPressed: () => unawaited(_notifier.setTypes(const {})),
-                    child: const Text('Quitar filtro de tipo'),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Elige hasta dos: se muestran los Pokémon que tienen todos los tipos elegidos.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final MapEntry(key: id, value: (_, name, color))
+                              in TypeStyle.all.entries)
+                            FilterChip(
+                              label: Text(name),
+                              selected: selected.contains(id),
+                              showCheckmark: false,
+                              avatar: CircleAvatar(
+                                backgroundColor: color,
+                                radius: 6,
+                              ),
+                              selectedColor: color.withValues(alpha: 0.25),
+                              onSelected:
+                                  selected.contains(id) || selected.length < 2
+                                  ? (_) => unawaited(_notifier.toggleType(id))
+                                  : null,
+                            ),
+                        ],
+                      ),
+                      if (selected.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () =>
+                              unawaited(_notifier.setTypes(const {})),
+                          child: const Text('Quitar filtro de tipo'),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    ),
-  );
+                ),
+              ),
+            );
+          },
+        ),
+      );
 
   Future<void> _showGenerationSheet(BuildContext context) =>
       showModalBottomSheet<void>(
         context: context,
         showDragHandle: true,
+        isScrollControlled: true,
         builder: (sheetContext) => Consumer(
           builder: (context, ref, _) {
             final current = ref.watch(catalogQueryProvider).value?.generationId;
@@ -227,37 +238,39 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
               Navigator.of(sheetContext).pop();
             }
 
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Generación',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        ChoiceChip(
-                          label: const Text('Todas'),
-                          selected: current == null,
-                          onSelected: (_) => pick(null),
-                        ),
-                        for (final MapEntry(key: id, value: label)
-                            in generationLabels.entries)
+            return SingleChildScrollView(
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Generación',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
                           ChoiceChip(
-                            label: Text('Gen $label'),
-                            selected: current == id,
-                            onSelected: (_) => pick(id),
+                            label: const Text('Todas'),
+                            selected: current == null,
+                            onSelected: (_) => pick(null),
                           ),
-                      ],
-                    ),
-                  ],
+                          for (final MapEntry(key: id, value: label)
+                              in generationLabels.entries)
+                            ChoiceChip(
+                              label: Text('Gen $label'),
+                              selected: current == id,
+                              onSelected: (_) => pick(id),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -269,65 +282,68 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
       showModalBottomSheet<void>(
         context: context,
         showDragHandle: true,
+        isScrollControlled: true,
         builder: (context) => Consumer(
           builder: (context, ref, _) {
             final q =
                 ref.watch(catalogQueryProvider).value ?? CatalogQuery.initial;
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Ordenar por',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    RadioGroup<CatalogSortField>(
-                      groupValue: q.sortField,
-                      onChanged: (field) {
-                        if (field != null) {
-                          unawaited(_notifier.setSort(field));
-                        }
-                      },
-                      child: const Column(
-                        children: [
-                          RadioListTile(
-                            value: CatalogSortField.dexNumber,
-                            title: Text('Número de Pokédex'),
+            return SingleChildScrollView(
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Ordenar por',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      RadioGroup<CatalogSortField>(
+                        groupValue: q.sortField,
+                        onChanged: (field) {
+                          if (field != null) {
+                            unawaited(_notifier.setSort(field));
+                          }
+                        },
+                        child: const Column(
+                          children: [
+                            RadioListTile(
+                              value: CatalogSortField.dexNumber,
+                              title: Text('Número de Pokédex'),
+                            ),
+                            RadioListTile(
+                              value: CatalogSortField.name,
+                              title: Text('Nombre'),
+                            ),
+                            RadioListTile(
+                              value: CatalogSortField.baseStatTotal,
+                              title: Text('Total de estadísticas base'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SegmentedButton<SortDirection>(
+                        segments: const [
+                          ButtonSegment(
+                            value: SortDirection.ascending,
+                            icon: Icon(Icons.arrow_upward),
+                            label: Text('Ascendente'),
                           ),
-                          RadioListTile(
-                            value: CatalogSortField.name,
-                            title: Text('Nombre'),
-                          ),
-                          RadioListTile(
-                            value: CatalogSortField.baseStatTotal,
-                            title: Text('Total de estadísticas base'),
+                          ButtonSegment(
+                            value: SortDirection.descending,
+                            icon: Icon(Icons.arrow_downward),
+                            label: Text('Descendente'),
                           ),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SegmentedButton<SortDirection>(
-                      segments: const [
-                        ButtonSegment(
-                          value: SortDirection.ascending,
-                          icon: Icon(Icons.arrow_upward),
-                          label: Text('Ascendente'),
+                        selected: {q.sortDirection},
+                        onSelectionChanged: (s) => unawaited(
+                          _notifier.setSort(q.sortField, direction: s.first),
                         ),
-                        ButtonSegment(
-                          value: SortDirection.descending,
-                          icon: Icon(Icons.arrow_downward),
-                          label: Text('Descendente'),
-                        ),
-                      ],
-                      selected: {q.sortDirection},
-                      onSelectionChanged: (s) => unawaited(
-                        _notifier.setSort(q.sortField, direction: s.first),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
