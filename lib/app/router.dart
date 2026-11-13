@@ -5,7 +5,6 @@ import '../features/pokemon/presentation/pages/catalog_page.dart';
 import '../features/pokemon/presentation/pages/favorites_page.dart';
 import '../features/pokemon/presentation/pages/pokemon_detail_page.dart';
 import '../features/pokemon/presentation/pokemon_routes.dart';
-import '../features/pokemon/presentation/widgets/data_status_indicator.dart';
 
 abstract final class AppRoutes {
   static const catalog = PokemonRoutes.catalog;
@@ -14,13 +13,14 @@ abstract final class AppRoutes {
 }
 
 /// Todas las rutas viven dentro del [ShellRoute], de modo que el indicador
-/// (IND-01) que pinta [AppShell] permanece visible al navegar entre pantallas.
+/// (IND-01) permanece visible al navegar entre pantallas.
 final appRouter = GoRouter(
   initialLocation: AppRoutes.catalog,
   routes: [
     ShellRoute(
-      builder: (context, state, child) =>
-          AppShell(indicator: const DataStatusIndicator(), child: child),
+      // El indicador (IND-01) va como icono en la AppBar de cada pantalla
+      // (DataStatusIcon), a la izquierda del título en el catálogo.
+      builder: (context, state, child) => AppShell(child: child),
       routes: [
         GoRoute(
           path: PokemonRoutes.catalog,

@@ -13,6 +13,7 @@ import '../providers/data_status_provider.dart';
 import '../providers/favorites_provider.dart';
 import '../widgets/catalog_filters_bar.dart';
 import '../widgets/catalog_states.dart';
+import '../widgets/data_status_indicator.dart';
 import '../widgets/favorite_actions.dart';
 import '../widgets/pokemon_tile.dart';
 
@@ -40,7 +41,10 @@ class CatalogPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pokédex'),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [DataStatusIcon(), SizedBox(width: 4), Text('Pokédex')],
+        ),
         actions: [
           IconButton(
             tooltip: 'Favoritos',

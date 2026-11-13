@@ -178,6 +178,8 @@ void main() {
         tester.pumpWidget(
           ProviderScope(
             overrides: [
+              // El icono de conexión de la AppBar lee la sincronización.
+              pokemonRepositoryProvider.overrideWithValue(repository),
               favoritesRepositoryProvider.overrideWithValue(
                 FakeFavorites(list),
               ),

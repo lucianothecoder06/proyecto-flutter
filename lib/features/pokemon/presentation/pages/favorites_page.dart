@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../pokemon_routes.dart';
 import '../providers/favorites_provider.dart';
 import '../widgets/catalog_states.dart';
+import '../widgets/data_status_indicator.dart';
 import '../widgets/favorite_actions.dart';
 import '../widgets/pokemon_tile.dart';
 
@@ -22,7 +23,10 @@ class FavoritesPage extends ConsumerWidget {
     final favorites = ref.watch(favoritesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Favoritos')),
+      appBar: AppBar(
+        title: const Text('Favoritos'),
+        actions: const [DataStatusIcon()],
+      ),
       body: switch (favorites) {
         AsyncData(:final value) when value.isEmpty => const _EmptyFavorites(),
         AsyncData(:final value) => ListView.builder(

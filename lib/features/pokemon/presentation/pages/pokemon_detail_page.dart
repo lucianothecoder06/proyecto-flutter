@@ -11,6 +11,7 @@ import '../providers/favorites_provider.dart';
 import '../providers/pokemon_detail_provider.dart';
 import '../providers/pokemon_lookup_provider.dart';
 import '../widgets/catalog_states.dart';
+import '../widgets/data_status_indicator.dart';
 import '../widgets/favorite_actions.dart';
 import '../widgets/pokemon_sprite.dart';
 import '../widgets/type_style.dart';
@@ -36,6 +37,7 @@ class PokemonDetailPage extends ConsumerWidget {
       appBar: AppBar(
         title: Text(name == null ? '' : displayPokemonName(name)),
         actions: [
+          const DataStatusIcon(),
           if (name != null)
             IconButton(
               tooltip: isFavorite

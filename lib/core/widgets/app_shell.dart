@@ -2,17 +2,21 @@ import 'package:flutter/material.dart';
 
 /// Contenedor común de todas las pantallas del [ShellRoute].
 ///
-/// Pinta el indicador global (IND-01) encima del contenido de la ruta
-/// activa, así no se reconstruye ni desaparece al navegar. El indicador se
-/// recibe por parámetro para que `core/` no dependa de ninguna feature.
+/// Si se pasa [indicator] (el banner global IND-01), lo pinta encima del
+/// contenido de la ruta activa, así no se reconstruye ni desaparece al
+/// navegar. Se recibe por parámetro para que `core/` no dependa de ninguna
+/// feature. Sin él, la pantalla ocupa todo el alto y el indicador va como
+/// icono en la AppBar de cada pantalla.
 class AppShell extends StatelessWidget {
-  const AppShell({required this.indicator, required this.child, super.key});
+  const AppShell({required this.child, this.indicator, super.key});
 
-  final Widget indicator;
+  final Widget? indicator;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    final indicator = this.indicator;
+    if (indicator == null) return child;
     return Column(
       children: [
         indicator,
