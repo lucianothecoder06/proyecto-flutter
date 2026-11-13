@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/connectivity/connectivity_providers.dart';
 import '../providers/data_status_provider.dart';
 
 /// Indicador global (IND-01): vive en el `AppShell`, encima de todas las
@@ -20,40 +23,10 @@ class DataStatusIndicator extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    final (icon, title, background, foreground) = switch (status.state) {
-      IndicatorState.checking => (
-        Icons.cloud_queue,
-        'Comprobando conexión…',
-        colors.surfaceContainerHigh,
-        colors.onSurfaceVariant,
-      ),
-      IndicatorState.syncing => (
-        Icons.cloud_sync,
-        'Sincronizando con PokeAPI',
-        colors.tertiaryContainer,
-        colors.onTertiaryContainer,
-      ),
-      IndicatorState.online => (
-        Icons.cloud_done,
-        'En línea',
-        // Neutro: cuando todo va bien el indicador no debe llamar la
-        // atención; el color fuerte queda para «Sin conexión».
-        colors.surfaceContainerHigh,
-        colors.onSurfaceVariant,
-      ),
-      IndicatorState.offline => (
-        Icons.cloud_off,
-        'Sin conexión',
-        colors.errorContainer,
-        colors.onErrorContainer,
-      ),
-      IndicatorState.serviceUnavailable => (
-        Icons.cloud_off,
-        'PokeAPI no responde',
-        colors.errorContainer,
-        colors.onErrorContainer,
-      ),
-    };
+    final (icon, title, background, foreground) = indicatorVisuals(
+      status.state,
+      colors,
+    );
     final detail = originAndValidity(status, now);
 
     return Semantics(
@@ -97,6 +70,152 @@ class DataStatusIndicator extends ConsumerWidget {
     );
   }
 }
+
+/// Icono compacto del indicador (IND-01) para la AppBar: el mismo estado que
+/// [DataStatusIndicator] en un solo icono. Al tocarlo muestra el texto y la
+/// línea de origen y vigencia (IND-05) y permite comprobar la conexión ya.
+///
+/// Para lectores de pantalla sigue siendo una región viva con la etiqueta
+/// completa, así el cambio de red se anuncia igual que con el banner.
+class DataStatusIcon extends ConsumerWidget {
+  const DataStatusIcon({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(dataStatusProvider);
+    final colors = Theme.of(context).colorScheme;
+    final (icon, title, _, _) = indicatorVisuals(status.state, colors);
+    final detail = originAndValidity(status, DateTime.now());
+    final color = switch (status.state) {
+      IndicatorState.offline ||
+      IndicatorState.serviceUnavailable => colors.error,
+      IndicatorState.syncing => colors.tertiary,
+      _ => colors.onSurfaceVariant,
+    };
+
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      button: true,
+      label: '$title. $detail',
+      excludeSemantics: true,
+      child: IconButton(
+        tooltip: title,
+        icon: Icon(icon, color: color),
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (_) => const _DataStatusSheet(),
+        ),
+      ),
+    );
+  }
+}
+
+class _DataStatusSheet extends ConsumerWidget {
+  const _DataStatusSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(dataStatusProvider);
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final (icon, title, background, foreground) = indicatorVisuals(
+      status.state,
+      colors,
+    );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(icon, color: foreground),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: text.titleMedium?.copyWith(
+                              color: foreground,
+                            ),
+                          ),
+                          Text(
+                            originAndValidity(status, DateTime.now()),
+                            style: text.bodyMedium?.copyWith(color: foreground),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  unawaited(ref.read(connectivityMonitorProvider).refresh()),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Comprobar conexión ahora'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Icono, texto y colores de cada estado, compartidos por el banner y el
+/// icono de la AppBar.
+(IconData, String, Color, Color) indicatorVisuals(
+  IndicatorState state,
+  ColorScheme colors,
+) => switch (state) {
+  IndicatorState.checking => (
+    Icons.cloud_queue,
+    'Comprobando conexión…',
+    colors.surfaceContainerHigh,
+    colors.onSurfaceVariant,
+  ),
+  IndicatorState.syncing => (
+    Icons.cloud_sync,
+    'Sincronizando con PokeAPI',
+    colors.tertiaryContainer,
+    colors.onTertiaryContainer,
+  ),
+  IndicatorState.online => (
+    Icons.cloud_done,
+    'En línea',
+    // Neutro: cuando todo va bien el indicador no debe llamar la
+    // atención; el color fuerte queda para «Sin conexión».
+    colors.surfaceContainerHigh,
+    colors.onSurfaceVariant,
+  ),
+  IndicatorState.offline => (
+    Icons.cloud_off,
+    'Sin conexión',
+    colors.errorContainer,
+    colors.onErrorContainer,
+  ),
+  IndicatorState.serviceUnavailable => (
+    Icons.cloud_off,
+    'PokeAPI no responde',
+    colors.errorContainer,
+    colors.onErrorContainer,
+  ),
+};
 
 /// Línea de origen y vigencia (IND-05), por ejemplo
 /// «Datos del teléfono · actualizados hace 5 min».
