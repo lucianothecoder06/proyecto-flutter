@@ -1,17 +1,159 @@
-# pokedex
+# Pokédex
 
-A new Flutter project.
+App de Flutter que muestra el catálogo completo de Pokémon desde la API GraphQL de [PokeAPI](https://graphql.pokeapi.co/v1beta2). Funciona **offline-first**: todo lo que se ve sale de una base SQLite local, que se llena y se actualiza en segundo plano. La app abre al instante, se puede navegar mientras descarga y sigue funcionando sin conexión, también después de reiniciarla.
 
-## Getting Started
+## Stack
 
-This project is a starting point for a Flutter application.
+| Para qué | Paquete |
+|---|---|
+| Estado e inyección de dependencias | `flutter_riverpod` 3 |
+| Navegación | `go_router` |
+| Base de datos local | `drift` (SQLite) + `drift_flutter` |
+| Red | `dio` contra el endpoint GraphQL |
+| Imágenes con caché en disco | `cached_network_image`, `flutter_cache_manager` |
+| Filtros y orden guardados | `shared_preferences` |
+| Detectar red | `connectivity_plus` |
 
-A few resources to get you started if this is your first Flutter project:
+## Arquitectura
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Arquitectura limpia **por funcionalidad**: cada feature tiene sus capas `presentation`, `domain` y `data`. Lo que comparten todas las features vive en `core/`.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```
+lib/
+├── main.dart                 Punto de entrada: ProviderScope y caché de imágenes
+├── app/                      MaterialApp, router (go_router) y bootstrap
+├── core/                     Compartido, sin depender de ninguna feature
+│   ├── connectivity/         ConnectivityMonitor: red + health check, con antirrebote
+│   ├── database/             AppDatabase (Drift), esquema v2 y migraciones
+│   ├── network/              Interceptor de logs y parser de Retry-After
+│   ├── performance/          Límites de la caché de imágenes
+│   ├── providers/            Providers de Dio y de la base
+│   └── widgets/              AppShell (contenedor de todas las rutas)
+└── features/pokemon/
+    ├── domain/               Dart puro: sin Flutter, Dio ni Drift
+    │   ├── entities/         Pokemon, PokemonType, PokemonDetail, CatalogQuery, SyncStatus…
+    │   ├── failures/         Failure (sealed): Network, Server, RateLimit, Storage, NotFound…
+    │   └── repositories/     Contratos: PokemonRepository, FavoritesRepository…
+    ├── data/                 Implementa los contratos del dominio
+    │   ├── remote/           PokemonRemoteDataSource, consultas GraphQL y DTOs
+    │   ├── local/            Tablas y DAOs de Drift (catálogo, ficha, favoritos)
+    │   ├── mappers/          DTO → filas de la base → entidades
+    │   ├── sync/             SyncCoordinator y RetryPolicy
+    │   ├── preferences/      Filtros guardados (shared_preferences)
+    │   └── *_repository_impl.dart, *_providers.dart
+    └── presentation/
+        ├── pages/            Catálogo, favoritos y ficha
+        ├── providers/        Providers que la UI observa
+        └── widgets/          Tile, filtros, estados (cargando/vacío/error), indicador
+```
+
+### Reglas de dependencia
+
+```
+presentation ──▶ domain ◀── data
+      │                       │
+      └──────▶ core ◀─────────┘
+```
+
+- `domain` no importa nada de Flutter, Dio ni Drift. Solo define entidades, errores y contratos.
+- `data` implementa esos contratos y es la única capa que conoce GraphQL y SQLite.
+- `presentation` habla con el dominio a través de providers de Riverpod.
+- `core` no importa ninguna feature. Lo que necesita de ellas (por ejemplo, el health check de la API) se le pasa con un override de provider en `main.dart`.
+
+### La UI solo lee de la base local
+
+Ningún widget consume respuestas de GraphQL. El flujo es siempre el mismo:
+
+```
+PokeAPI (GraphQL) ──▶ RemoteDataSource ──▶ SyncCoordinator ──▶ SQLite (Drift)
+                                                                    │
+                                     Widgets ◀── providers ◀── streams del DAO
+```
+
+Los providers observan streams de Drift. Cuando la sincronización guarda una página, la base emite y la lista se actualiza sola. Así, el mismo código sirve con conexión y sin ella.
+
+### Modelo de datos local
+
+Base `pokedex` (SQLite), esquema **v2**, con migraciones paso a paso generadas con `drift_dev make-migrations` y probadas en `test/drift/`.
+
+| Tabla | Para qué |
+|---|---|
+| `pokemon` | Catálogo: nombre, número, generación, imágenes, total de stats |
+| `type`, `pokemon_type` | Tipos y su orden (`slot`) en cada Pokémon |
+| `favorite` | Favoritos del usuario, con `created_at` para ordenarlos. Solo locales |
+| `sync_metadata` | Estado de la sincronización: `cursor_offset`, `total_count`, `started_at`, `completed_at` |
+| Tablas de la ficha | Stats, habilidades, movimientos por versión, especie, cadena evolutiva, grupos huevo y formas (se descargan bajo demanda) |
+
+### Pantallas y navegación
+
+Todas las rutas viven dentro de un `ShellRoute`:
+
+| Ruta | Pantalla |
+|---|---|
+| `/` | Catálogo con búsqueda, filtros por tipo y generación, y orden |
+| `/favoritos` | Favoritos en el orden en que se agregaron |
+| `/pokemon/:id` | Ficha: datos, stats, habilidades, evolución, variantes y movimientos |
+
+El catálogo cubre los estados **cargando**, **vacío** y **error con «Reintentar»**. Si la descarga falla pero ya hay datos guardados, se sigue mostrando la lista con un aviso encima, en lugar de tapar la pantalla.
+
+## Estrategia de sincronización
+
+### Catálogo: paginado, reanudable y sin duplicados
+
+`SyncCoordinator.syncCatalog()` descarga el catálogo en **páginas de 100** Pokémon ordenadas por id:
+
+1. Lee `sync_metadata`. Si la última sincronización quedó a medias, **reanuda desde `cursor_offset`**. Si no, empieza de 0.
+2. Pide la página a PokeAPI. Cada página trae los Pokémon con sus tipos en una sola consulta GraphQL.
+3. Guarda la página y el nuevo cursor **en la misma transacción**. Si la app se cierra a mitad, nunca queda una página guardada sin su cursor, ni al revés.
+4. Escribe con **upsert** (insertar o actualizar por id), así que repetir una página no crea duplicados.
+5. Al terminar marca `completed_at`.
+
+Si se llama dos veces a la vez, la segunda llamada recibe el mismo `Future` (*single-flight*): nunca hay dos descargas en paralelo.
+
+### Reintentos con backoff
+
+`RetryPolicy` reintenta solo los errores transitorios (tiempo agotado, 5xx, 429):
+
+- Espera 2 s, 4 s, 8 s y 16 s entre intentos, hasta 5 intentos y con un tope de 60 s.
+- Si la API responde **429 o 503 con `Retry-After`**, espera lo que indica la cabecera.
+- Los errores definitivos (por ejemplo, un 404 o una respuesta mal formada) no se reintentan.
+
+### Ficha del Pokémon: bajo demanda
+
+La ficha completa no se descarga con el catálogo. Se pide al abrirla y se guarda en la base:
+
+- La pantalla muestra primero lo que ya hay (la cabecera sale del catálogo) y se completa cuando llega la ficha.
+- Si la ficha guardada tiene menos de **7 días**, no se vuelve a pedir.
+- Sin conexión, se ve la ficha guardada. Si nunca se descargó, aparece el error con «Reintentar».
+
+### Favoritos y filtros
+
+- Los favoritos son solo locales y la sincronización nunca los borra.
+- Los filtros y el orden del catálogo se guardan en `shared_preferences` y se restauran al abrir la app.
+
+### Indicador de conectividad
+
+`ConnectivityMonitor` (en `core/`) combina dos señales:
+
+- **Red del dispositivo**, con `connectivity_plus`.
+- **Health check contra PokeAPI**, porque tener Wi-Fi no garantiza que la API responda.
+
+El estado espera **1,5 s de antirrebote** antes de cambiar, para no parpadear, y se vuelve a comprobar cada 30 s. El indicador es global y muestra con ícono y texto si la app está en línea, sin conexión o si la API no responde, junto con el origen y la antigüedad de los datos. Al tocarlo se puede forzar una comprobación.
+
+## Cómo ejecutarlo
+
+```bash
+flutter pub get
+dart run build_runner build   # regenera el código de Drift si cambian las tablas
+flutter run
+```
+
+Tests:
+
+```bash
+flutter test
+```
+
+## Decisiones de arquitectura (ADR)
+
+Las decisiones técnicas están documentadas como ADR: offline-first con Drift, GraphQL frente a REST, sincronización paginada y reanudable, backoff, Riverpod, ficha bajo demanda, preferencias y health check de conectividad.
