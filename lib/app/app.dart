@@ -13,6 +13,13 @@ class PokedexApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
       ),
+      // Sigue el modo del sistema (themeMode por defecto).
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.red,
+          brightness: Brightness.dark,
+        ),
+      ),
       routerConfig: appRouter,
     );
   }

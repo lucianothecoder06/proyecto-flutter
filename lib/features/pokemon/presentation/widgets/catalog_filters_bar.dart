@@ -28,6 +28,11 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
   Timer? _debounce;
   var _loadedSaved = false;
 
+  /// Último texto que este campo mandó a [catalogQueryProvider]. Si la
+  /// consulta cambia a otro texto, lo cambió otro botón (por ejemplo
+  /// «Limpiar filtros» de la lista vacía) y el campo se pone al día.
+  String? _sentText;
+
   @override
   void dispose() {
     _debounce?.cancel();
@@ -40,6 +45,7 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
   void _onSearchChanged(String text) {
     _debounce?.cancel();
     _debounce = Timer(CatalogFiltersBar.searchDebounce, () {
+      _sentText = text;
       unawaited(_notifier.setSearchText(text));
     });
     setState(() {}); // Muestra u oculta la «x» del campo.
@@ -48,7 +54,16 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
   void _clearSearch() {
     _debounce?.cancel();
     _search.clear();
+    _sentText = '';
     unawaited(_notifier.setSearchText(''));
+    setState(() {});
+  }
+
+  void _clearFilters() {
+    _debounce?.cancel();
+    _search.clear();
+    _sentText = '';
+    unawaited(_notifier.clearFilters());
     setState(() {});
   }
 
@@ -60,8 +75,17 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
     // campo; después manda lo que escribe el usuario.
     if (!_loadedSaved && query != null) {
       _loadedSaved = true;
+      _sentText = query.searchText;
       _search.text = query.searchText;
     }
+    ref.listen(catalogQueryProvider, (_, next) {
+      final text = next.value?.searchText;
+      if (text == null || text == _sentText) return;
+      _debounce?.cancel();
+      _sentText = text;
+      _search.text = text;
+      setState(() {});
+    });
     final q = query ?? CatalogQuery.initial;
 
     return Material(
@@ -95,57 +119,60 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
               ),
             ),
             const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _FilterChipButton(
-                    label: q.typeIds.isEmpty
-                        ? 'Tipo'
-                        : q.typeIds
-                              .map(
-                                (id) => TypeStyle.spanishName(
-                                  PokemonType(id: id, name: '$id'),
-                                ),
-                              )
-                              .join(' + '),
-                    selected: q.typeIds.isNotEmpty,
-                    onPressed: () => _showTypesSheet(context),
-                  ),
-                  const SizedBox(width: 8),
-                  _FilterChipButton(
-                    label: q.generationId == null
-                        ? 'Generación'
-                        : 'Gen ${generationLabels[q.generationId] ?? q.generationId}',
-                    selected: q.generationId != null,
-                    onPressed: () => _showGenerationSheet(context),
-                  ),
-                  const SizedBox(width: 8),
-                  _FilterChipButton(
-                    label: _sortLabel(q),
-                    icon: q.sortDirection == SortDirection.ascending
-                        ? Icons.arrow_upward
-                        : Icons.arrow_downward,
-                    selected:
-                        q.sortField != CatalogSortField.dexNumber ||
-                        q.sortDirection != SortDirection.ascending,
-                    onPressed: () => _showSortSheet(context),
-                  ),
-                  if (q.hasFilters) ...[
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: () {
-                        _debounce?.cancel();
-                        _search.clear();
-                        unawaited(_notifier.clearFilters());
-                        setState(() {});
-                      },
-                      icon: const Icon(Icons.filter_alt_off, size: 18),
-                      label: const Text('Limpiar'),
+            // «Limpiar» queda fijo a la derecha: dentro de la fila que se
+            // desplaza se iba fuera de la pantalla en cuanto había dos tipos.
+            Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _FilterChipButton(
+                          label: q.typeIds.isEmpty
+                              ? 'Tipo'
+                              : q.typeIds
+                                    .map(
+                                      (id) => TypeStyle.spanishName(
+                                        PokemonType(id: id, name: '$id'),
+                                      ),
+                                    )
+                                    .join(' + '),
+                          selected: q.typeIds.isNotEmpty,
+                          onPressed: () => _showTypesSheet(context),
+                        ),
+                        const SizedBox(width: 8),
+                        _FilterChipButton(
+                          label: q.generationId == null
+                              ? 'Generación'
+                              : 'Gen ${generationLabels[q.generationId] ?? q.generationId}',
+                          selected: q.generationId != null,
+                          onPressed: () => _showGenerationSheet(context),
+                        ),
+                        const SizedBox(width: 8),
+                        _FilterChipButton(
+                          label: _sortLabel(q),
+                          icon: q.sortDirection == SortDirection.ascending
+                              ? Icons.arrow_upward
+                              : Icons.arrow_downward,
+                          selected:
+                              q.sortField != CatalogSortField.dexNumber ||
+                              q.sortDirection != SortDirection.ascending,
+                          onPressed: () => _showSortSheet(context),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
+                ),
+                if (q.hasFilters) ...[
+                  const SizedBox(width: 4),
+                  TextButton.icon(
+                    onPressed: _clearFilters,
+                    icon: const Icon(Icons.filter_alt_off, size: 18),
+                    label: const Text('Limpiar'),
+                  ),
                 ],
-              ),
+              ],
             ),
           ],
         ),
@@ -164,6 +191,9 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
+        // Con letra grande la hoja llega arriba: así no se mete bajo la
+        // barra de estado y el asa sigue a la vista.
+        useSafeArea: true,
         builder: (context) => Consumer(
           builder: (context, ref, _) {
             final selected =
@@ -208,14 +238,21 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                             ),
                         ],
                       ),
-                      if (selected.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: () =>
-                              unawaited(_notifier.setTypes(const {})),
-                          child: const Text('Quitar filtro de tipo'),
-                        ),
-                      ],
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          if (selected.isNotEmpty)
+                            Flexible(
+                              child: TextButton(
+                                onPressed: () =>
+                                    unawaited(_notifier.setTypes(const {})),
+                                child: const Text('Quitar filtro de tipo'),
+                              ),
+                            ),
+                          const Spacer(),
+                          const _DoneButton(),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -230,6 +267,9 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
+        // Con letra grande la hoja llega arriba: así no se mete bajo la
+        // barra de estado y el asa sigue a la vista.
+        useSafeArea: true,
         builder: (sheetContext) => Consumer(
           builder: (context, ref, _) {
             final current = ref.watch(catalogQueryProvider).value?.generationId;
@@ -283,6 +323,9 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
+        // Con letra grande la hoja llega arriba: así no se mete bajo la
+        // barra de estado y el asa sigue a la vista.
+        useSafeArea: true,
         builder: (context) => Consumer(
           builder: (context, ref, _) {
             final q =
@@ -342,6 +385,11 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                           _notifier.setSort(q.sortField, direction: s.first),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      const Align(
+                        alignment: Alignment.centerRight,
+                        child: _DoneButton(),
+                      ),
                     ],
                   ),
                 ),
@@ -381,4 +429,16 @@ class _FilterChipButton extends StatelessWidget {
       onSelected: (_) => onPressed(),
     );
   }
+}
+
+/// Cierra la hoja de filtros. Con letra grande la hoja ocupa toda la
+/// pantalla y no queda zona de fuera que tocar para cerrarla.
+class _DoneButton extends StatelessWidget {
+  const _DoneButton();
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: () => Navigator.of(context).pop(),
+    child: const Text('Listo'),
+  );
 }

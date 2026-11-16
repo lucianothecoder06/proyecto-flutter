@@ -31,7 +31,7 @@ class FavoritesPage extends ConsumerWidget {
         AsyncData(:final value) when value.isEmpty => const _EmptyFavorites(),
         AsyncData(:final value) => ListView.builder(
           itemCount: value.length,
-          itemExtent: PokemonTile.height,
+          itemExtent: PokemonTile.extentFor(context),
           itemBuilder: (context, index) {
             final p = value[index];
             return PokemonTile(

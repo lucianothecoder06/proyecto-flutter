@@ -161,7 +161,15 @@ class _DetailViewState extends State<_DetailView> {
     final versions = <int, String>{
       for (final m in d.moves) m.versionGroupId: m.versionGroup,
     };
-    final versionIds = versions.keys.toList()..sort();
+    // Del juego más viejo al más nuevo. El id de PokeAPI no sirve: los
+    // juegos japoneses de la Gen I tienen ids 28 y 29, y salían por defecto.
+    final versionIds = versions.keys.toList()
+      ..sort(
+        (a, b) => _releaseRank(
+          versions[a]!,
+          a,
+        ).compareTo(_releaseRank(versions[b]!, b)),
+      );
     final selectedVersion = versions.containsKey(_versionGroupId)
         ? _versionGroupId
         : versionIds.lastOrNull;
@@ -309,6 +317,97 @@ class _DetailViewState extends State<_DetailView> {
       v == null ? '—' : '${v.toStringAsFixed(1).replaceAll('.', ',')} kg';
 }
 
+/// Objetos de evolución más comunes en español; el resto queda con el nombre
+/// de PokeAPI.
+const _itemNames = {
+  'fire-stone': 'Piedra Fuego',
+  'water-stone': 'Piedra Agua',
+  'thunder-stone': 'Piedra Trueno',
+  'leaf-stone': 'Piedra Hoja',
+  'moon-stone': 'Piedra Lunar',
+  'sun-stone': 'Piedra Solar',
+  'shiny-stone': 'Piedra Día',
+  'dusk-stone': 'Piedra Noche',
+  'dawn-stone': 'Piedra Alba',
+  'ice-stone': 'Piedra Hielo',
+  'oval-stone': 'Piedra Oval',
+  'kings-rock': 'Roca del Rey',
+  'metal-coat': 'Revestimiento Metálico',
+  'dragon-scale': 'Escama Dragón',
+  'up-grade': 'Mejora',
+  'dubious-disc': 'Disco Extraño',
+  'protector': 'Protector',
+  'electirizer': 'Electrizador',
+  'magmarizer': 'Magmatizador',
+  'reaper-cloth': 'Tela Terrible',
+  'razor-claw': 'Garra Afilada',
+  'razor-fang': 'Colmillo Agudo',
+  'prism-scale': 'Escama Bella',
+  'deep-sea-tooth': 'Diente Marino',
+  'deep-sea-scale': 'Escama Marina',
+  'sachet': 'Saquito Fragante',
+  'whipped-dream': 'Dulce de Nata',
+};
+
+String _itemName(String apiName) => _itemNames[apiName] ?? _pretty(apiName);
+
+/// Nombre en español de un tipo dado por su nombre en PokeAPI (`fairy`).
+String _typeName(String apiName) {
+  for (final (name, spanish, _) in TypeStyle.all.values) {
+    if (name == apiName) return spanish;
+  }
+  return _pretty(apiName);
+}
+
+/// Grupos de versiones en orden de lanzamiento, según el campo `order` de
+/// `/version-group` en PokeAPI.
+const _versionGroupOrder = [
+  'red-green-japan',
+  'blue-japan',
+  'red-blue',
+  'yellow',
+  'gold-silver',
+  'crystal',
+  'ruby-sapphire',
+  'emerald',
+  'colosseum',
+  'xd',
+  'firered-leafgreen',
+  'diamond-pearl',
+  'platinum',
+  'heartgold-soulsilver',
+  'black-white',
+  'black-2-white-2',
+  'x-y',
+  'omega-ruby-alpha-sapphire',
+  'sun-moon',
+  'ultra-sun-ultra-moon',
+  'lets-go-pikachu-lets-go-eevee',
+  'sword-shield',
+  'the-isle-of-armor',
+  'the-crown-tundra',
+  'brilliant-diamond-shining-pearl',
+  'legends-arceus',
+  'scarlet-violet',
+  'the-teal-mask',
+  'the-indigo-disk',
+  'legends-za',
+  'mega-dimension',
+  'champions',
+];
+
+/// Posición de un grupo de versiones en [_versionGroupOrder]. Uno que no
+/// esté en la lista es de un juego posterior: va al final, por su id.
+int _releaseRank(String versionGroup, int id) {
+  final index = _versionGroupOrder.indexOf(versionGroup);
+  return index >= 0 ? index : _versionGroupOrder.length + id;
+}
+
+/// [base] escalado con la letra del sistema, hasta 1,75 veces: con letra
+/// grande los textos de ancho fijo se partían o se cortaban.
+double _scaledWidth(TextScaler scaler, double base) =>
+    scaler.scale(base).clamp(base, base * 1.75);
+
 String _pretty(String apiName) {
   final text = apiName.replaceAll('-', ' ');
   return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
@@ -380,11 +479,16 @@ class _Fact extends StatelessWidget {
     return Expanded(
       child: Column(
         children: [
-          Text(
-            value,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          // Se encoge antes que partirse: «90,5 kg» en dos líneas.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           Text(
@@ -416,6 +520,7 @@ class _StatBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
     final value = stat.baseStat;
     final color = value < 50
         ? const Color(0xFFE5533D)
@@ -428,15 +533,17 @@ class _StatBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
+          // Los anchos crecen con la letra: fijos, con letra grande partían
+          // «Defensa» en dos y apilaban las cifras del valor.
           SizedBox(
-            width: 84,
+            width: _scaledWidth(scaler, 84),
             child: Text(
               _labels[stat.name] ?? _pretty(stat.name),
               style: theme.textTheme.bodyMedium,
             ),
           ),
           SizedBox(
-            width: 36,
+            width: _scaledWidth(scaler, 36),
             child: Text(
               '$value',
               textAlign: TextAlign.right,
@@ -580,10 +687,15 @@ class _EvolutionCard extends ConsumerWidget {
     final theme = Theme.of(context);
     // El Pokémon por defecto de una especie suele tener su mismo id.
     final pokemon = ref.watch(pokemonByIdProvider(species.speciesId)).value;
-    final conditions = species.conditions.map(_conditionText).join(' o ');
+    // Sin repetir: Leafeon o Glaceon traen una condición por cada lugar
+    // donde evolucionan, y todas quedan en «en un lugar concreto».
+    final conditions = species.conditions
+        .map(_conditionText)
+        .toSet()
+        .join(' o ');
 
     return SizedBox(
-      width: 104,
+      width: _scaledWidth(MediaQuery.textScalerOf(context), 104),
       child: Card(
         elevation: 0,
         color: isCurrent
@@ -625,15 +737,17 @@ class _EvolutionCard extends ConsumerWidget {
     final parts = <String>[
       switch (c.trigger) {
         'level-up' => c.minLevel == null ? 'Subir nivel' : 'Nv. ${c.minLevel}',
-        'use-item' => c.item == null ? 'Usar objeto' : _pretty(c.item!),
+        'use-item' => c.item == null ? 'Usar objeto' : _itemName(c.item!),
         'trade' => 'Intercambio',
         _ => _pretty(c.trigger),
       },
-      if (c.trigger == 'level-up' && c.item != null) _pretty(c.item!),
-      if (c.heldItem != null) 'con ${_pretty(c.heldItem!)}',
+      if (c.trigger == 'level-up' && c.item != null) _itemName(c.item!),
+      if (c.heldItem != null) 'con ${_itemName(c.heldItem!)}',
       if (c.knownMove != null) 'sabiendo ${_pretty(c.knownMove!)}',
-      if (c.knownMoveType != null) 'mov. tipo ${_pretty(c.knownMoveType!)}',
-      if (c.location != null) 'en ${_pretty(c.location!)}',
+      if (c.knownMoveType != null) 'mov. tipo ${_typeName(c.knownMoveType!)}',
+      // PokeAPI da cada lugar por separado y en inglés («Eterna forest»,
+      // «Pinwheel forest»…); listados, la tarjeta se volvía larguísima.
+      if (c.location != null) 'en un lugar concreto',
       if (c.minHappiness != null) 'amistad',
       if (c.minAffection != null) 'afecto',
       if (c.minBeauty != null) 'belleza',
@@ -660,47 +774,56 @@ class _Varieties extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Sin alto fijo: la fila mide lo que pida la tarjeta más alta. Con 112 px
+    // los nombres de dos líneas («Charizard-mega-x») desbordaban, y con letra
+    // grande mucho más. Son pocas variantes, así que se construyen todas.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, v) in varieties.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              _variety(context, theme, v),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _variety(BuildContext context, ThemeData theme, Pokemon v) {
+    final isCurrent = v.id == currentId;
     return SizedBox(
-      height: 112,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: varieties.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final v = varieties[i];
-          final isCurrent = v.id == currentId;
-          return SizedBox(
-            width: 112,
-            child: Card(
-              elevation: 0,
-              color: isCurrent
-                  ? theme.colorScheme.primaryContainer
-                  : theme.colorScheme.surfaceContainerHigh,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: isCurrent
-                    ? null
-                    : () => context.push(PokemonRoutes.detail(v.id)),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Column(
-                    children: [
-                      PokemonSprite(url: v.spriteUrl, size: 56),
-                      const SizedBox(height: 4),
-                      Text(
-                        displayPokemonName(v.name),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.labelMedium,
-                      ),
-                    ],
-                  ),
+      width: _scaledWidth(MediaQuery.textScalerOf(context), 112),
+      child: Card(
+        elevation: 0,
+        color: isCurrent
+            ? theme.colorScheme.primaryContainer
+            : theme.colorScheme.surfaceContainerHigh,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: isCurrent
+              ? null
+              : () => context.push(PokemonRoutes.detail(v.id)),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              children: [
+                PokemonSprite(url: v.spriteUrl, size: 56),
+                const SizedBox(height: 4),
+                Text(
+                  displayPokemonName(v.name),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelMedium,
                 ),
-              ),
+              ],
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -725,7 +848,7 @@ class _MoveTile extends StatelessWidget {
       dense: true,
       visualDensity: VisualDensity.compact,
       leading: SizedBox(
-        width: 56,
+        width: _scaledWidth(MediaQuery.textScalerOf(context), 56),
         child: Text(
           method,
           style: theme.textTheme.labelMedium?.copyWith(

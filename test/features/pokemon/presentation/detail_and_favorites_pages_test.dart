@@ -96,15 +96,48 @@ void main() {
   setUp(() => repository = FakeDetailRepository());
   tearDown(() => repository.detail.close());
 
-  Future<void> pumpDetail(WidgetTester tester) => tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        pokemonRepositoryProvider.overrideWithValue(repository),
-        favoritesRepositoryProvider.overrideWithValue(FakeFavorites()),
-      ],
-      child: const MaterialApp(home: PokemonDetailPage(pokemonId: 1)),
-    ),
+  Future<void> pumpDetail(WidgetTester tester, {double textScale = 1}) =>
+      tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            pokemonRepositoryProvider.overrideWithValue(repository),
+            favoritesRepositoryProvider.overrideWithValue(FakeFavorites()),
+          ],
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
+            home: const PokemonDetailPage(pokemonId: 1),
+          ),
+        ),
+      );
+
+  /// Pantalla alta: la lista es perezosa y no construye lo que no se ve.
+  void tallScreen(WidgetTester tester) {
+    tester.view.physicalSize = const Size(400, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  Pokemon form(int id, String name) => Pokemon(
+    id: id,
+    name: name,
+    dexNumber: 6,
+    generationId: 1,
+    types: const [PokemonType(id: 10, name: 'fire')],
   );
+
+  PokemonMove move(String name, int versionGroupId, String versionGroup) =>
+      PokemonMove(
+        moveId: name.length,
+        name: name,
+        versionGroupId: versionGroupId,
+        versionGroup: versionGroup,
+        learnMethod: 'level-up',
+        level: 1,
+      );
 
   group('ficha (RF-DET)', () {
     testWidgets('con solo el catálogo pinta la cabecera y avisa la descarga', (
@@ -160,6 +193,100 @@ void main() {
       expect(find.text('Oculta'), findsOneWidget);
     });
 
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('variantes de nombre largo sin desbordar (letra x$scale)', (
+        tester,
+      ) async {
+        tallScreen(tester);
+        await pumpDetail(tester, textScale: scale);
+        repository.detail.add(
+          PokemonDetail(
+            pokemon: form(6, 'charizard'),
+            stats: const [
+              PokemonStat(id: 2, name: 'defense', baseStat: 109, effort: 0),
+            ],
+            varieties: [
+              form(6, 'charizard'),
+              form(10034, 'charizard-mega-x'),
+              form(10035, 'charizard-mega-y'),
+              form(10196, 'charizard-gmax'),
+            ],
+            fetchedAt: DateTime(2026, 11, 16),
+          ),
+        );
+        await tester.pump();
+
+        // Un desborde haría fallar la prueba con su excepción.
+        expect(find.text('Variantes'), findsOneWidget);
+        expect(find.text('Charizard-mega-x'), findsOneWidget);
+      });
+    }
+
+    testWidgets('los movimientos abren en el juego más reciente', (
+      tester,
+    ) async {
+      tallScreen(tester);
+      await pumpDetail(tester);
+      repository.detail.add(
+        PokemonDetail(
+          pokemon: bulbasaur,
+          moves: [
+            move('tackle', 29, 'blue-japan'),
+            move('vine-whip', 25, 'scarlet-violet'),
+            move('growl', 1, 'red-blue'),
+          ],
+          fetchedAt: DateTime(2026, 11, 16),
+        ),
+      );
+      await tester.pump();
+
+      // Por id, «Blue japan» (29) salía primero aunque es de 1996.
+      expect(find.text('Scarlet violet'), findsOneWidget);
+      expect(find.text('Vine whip'), findsOneWidget);
+      expect(find.text('Tackle'), findsNothing);
+    });
+
+    testWidgets('las condiciones de evolución por lugar salen una vez', (
+      tester,
+    ) async {
+      tallScreen(tester);
+      await pumpDetail(tester);
+      repository.detail.add(
+        PokemonDetail(
+          pokemon: bulbasaur,
+          evolutionChain: const EvolutionChain(
+            id: 67,
+            species: [
+              EvolutionSpecies(speciesId: 1, name: 'bulbasaur'),
+              EvolutionSpecies(
+                speciesId: 470,
+                name: 'leafeon',
+                evolvesFromSpeciesId: 1,
+                conditions: [
+                  EvolutionCondition(
+                    trigger: 'level-up',
+                    location: 'eterna-forest',
+                  ),
+                  EvolutionCondition(
+                    trigger: 'level-up',
+                    location: 'pinwheel-forest',
+                  ),
+                  EvolutionCondition(trigger: 'use-item', item: 'leaf-stone'),
+                ],
+              ),
+            ],
+          ),
+          fetchedAt: DateTime(2026, 11, 16),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.text('Subir nivel · en un lugar concreto o Piedra Hoja'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('si falla sin ficha guardada ofrece reintentar', (
       tester,
     ) async {
@@ -174,19 +301,19 @@ void main() {
   });
 
   group('favoritos (RF-FAV-04)', () {
-    Future<void> pumpFavorites(WidgetTester tester, List<Pokemon> list) =>
-        tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              // El icono de conexión de la AppBar lee la sincronización.
-              pokemonRepositoryProvider.overrideWithValue(repository),
-              favoritesRepositoryProvider.overrideWithValue(
-                FakeFavorites(list),
-              ),
-            ],
-            child: const MaterialApp(home: FavoritesPage()),
-          ),
-        );
+    Future<void> pumpFavorites(
+      WidgetTester tester,
+      List<Pokemon> list,
+    ) => tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          // El icono de conexión de la AppBar lee la sincronización.
+          pokemonRepositoryProvider.overrideWithValue(repository),
+          favoritesRepositoryProvider.overrideWithValue(FakeFavorites(list)),
+        ],
+        child: const MaterialApp(home: FavoritesPage()),
+      ),
+    );
 
     testWidgets('sin favoritos explica cómo agregarlos', (tester) async {
       await pumpFavorites(tester, const []);

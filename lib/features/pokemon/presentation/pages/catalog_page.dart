@@ -146,11 +146,12 @@ class _CatalogList extends ConsumerWidget {
     final favorites = ref.watch(favoriteIdsProvider).value ?? const <int>{};
 
     // RNF-REN-01: ListView.builder solo construye las filas visibles, y con
-    // `itemExtent` fijo no tiene que medir cada una al hacer scroll.
+    // `itemExtent` fijo no tiene que medir cada una al hacer scroll (salvo
+    // con letra grande, donde cada fila mide lo que necesita).
     return ListView.builder(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       itemCount: pokemon.length,
-      itemExtent: PokemonTile.height,
+      itemExtent: PokemonTile.extentFor(context),
       itemBuilder: (context, index) {
         final p = pokemon[index];
         return PokemonTile(

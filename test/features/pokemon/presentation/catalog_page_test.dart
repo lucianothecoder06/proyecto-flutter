@@ -17,6 +17,7 @@ import 'package:pokedex/features/pokemon/domain/entities/sync_status.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex/features/pokemon/presentation/pages/catalog_page.dart';
+import 'package:pokedex/features/pokemon/presentation/widgets/pokemon_tile.dart';
 import 'package:pokedex/features/pokemon/presentation/widgets/catalog_states.dart';
 
 /// Repositorio falso: la prueba controla el stream del catálogo y cuándo
@@ -133,18 +134,26 @@ void main() {
   });
   tearDown(() => repository.controller.close());
 
-  Future<void> pumpPage(WidgetTester tester) => tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        pokemonRepositoryProvider.overrideWithValue(repository),
-        favoritesRepositoryProvider.overrideWithValue(favorites),
-        catalogPreferencesRepositoryProvider.overrideWithValue(
-          FakeCatalogPreferences(),
+  Future<void> pumpPage(WidgetTester tester, {double textScale = 1}) =>
+      tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            pokemonRepositoryProvider.overrideWithValue(repository),
+            favoritesRepositoryProvider.overrideWithValue(favorites),
+            catalogPreferencesRepositoryProvider.overrideWithValue(
+              FakeCatalogPreferences(),
+            ),
+          ],
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
+            home: const CatalogPage(),
+          ),
         ),
-      ],
-      child: const MaterialApp(home: CatalogPage()),
-    ),
-  );
+      );
 
   group('carga', () {
     testWidgets('muestra un indicador mientras lee la base', (tester) async {
@@ -345,6 +354,29 @@ void main() {
 
       expect(find.text('Sin resultados'), findsOneWidget);
       expect(find.text('Limpiar filtros'), findsOneWidget);
+
+      // El campo se vacía junto con la consulta, no solo la lista.
+      await tester.tap(find.text('Limpiar filtros'));
+      await tester.pump();
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, isEmpty);
+      expect(find.text('Bulbasaur'), findsOneWidget);
+    });
+
+    testWidgets('con letra grande las filas no se pisan', (tester) async {
+      await pumpPage(tester, textScale: 2);
+      repository.controller.add([
+        pokemon(1, 'bulbasaur'),
+        pokemon(4, 'charmander'),
+      ]);
+      await tester.pump();
+
+      final first = tester.getRect(find.byType(PokemonTile).at(0));
+      final second = tester.getRect(find.byType(PokemonTile).at(1));
+      expect(first.height, greaterThan(PokemonTile.height));
+      expect(second.top, greaterThanOrEqualTo(first.bottom));
     });
 
     testWidgets(

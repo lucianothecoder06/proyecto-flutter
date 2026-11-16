@@ -15,8 +15,14 @@ class PokemonTile extends StatelessWidget {
     super.key,
   });
 
-  /// Alto fijo de cada fila; [CatalogPage] lo pasa como `itemExtent`.
+  /// Alto fijo de cada fila con el tamaño de letra normal.
   static const height = 72.0;
+
+  /// Alto para el `itemExtent` de las listas (RNF-REN-01). Con la letra más
+  /// grande que la normal (accesibilidad) devuelve `null`: el nombre y los
+  /// tipos ya no caben en [height] y, forzado, cada fila pisaba la siguiente.
+  static double? extentFor(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1) > 1 ? null : height;
 
   final Pokemon pokemon;
   final bool isFavorite;
