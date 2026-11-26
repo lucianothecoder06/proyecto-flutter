@@ -9,6 +9,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 /// Pruebas de migración (PS-10). La base y los esquemas de `generated/` salen
 /// de `drift_schemas/` con `dart run drift_dev make-migrations`.
@@ -187,6 +188,59 @@ void main() {
         await db.delete(db.pokemonEntries).go();
         expect(await db.select(db.favoriteEntries).get(), isEmpty);
         await db.close();
+      },
+    );
+
+    test(
+      'v2 → v3: el catálogo, el detalle y los favoritos sobreviven',
+      () async {
+        const favoritedAt = 1762560000;
+        const oldPokemon = [
+          v2.PokemonData(
+            id: 133,
+            name: 'eevee',
+            dexNumber: 133,
+            generationId: 1,
+            isDefault: 1,
+            baseStatTotal: 325,
+            detailFetchedAt: favoritedAt,
+          ),
+        ];
+        const oldFavorites = [
+          v2.FavoriteData(pokemonId: 133, createdAt: favoritedAt),
+        ];
+
+        await verifier.testWithDataIntegrity(
+          oldVersion: 2,
+          newVersion: 3,
+          createOld: v2.DatabaseAtV2.new,
+          createNew: v3.DatabaseAtV3.new,
+          openTestedDatabase: AppDatabase.new,
+          createItems: (batch, oldDb) {
+            batch.insertAll(oldDb.pokemon, oldPokemon);
+            batch.insertAll(oldDb.favorite, oldFavorites);
+          },
+          validateItems: (newDb) async {
+            expect(await newDb.select(newDb.pokemon).get(), const [
+              v3.PokemonData(
+                id: 133,
+                name: 'eevee',
+                dexNumber: 133,
+                generationId: 1,
+                isDefault: 1,
+                baseStatTotal: 325,
+                detailFetchedAt: favoritedAt,
+              ),
+            ]);
+            expect(await newDb.select(newDb.favorite).get(), const [
+              v3.FavoriteData(pokemonId: 133, createdAt: favoritedAt),
+            ]);
+            // Las tablas de la trivia existen y empiezan vacías.
+            expect(await newDb.select(newDb.triviaResult).get(), isEmpty);
+            expect(await newDb.select(newDb.triviaAnswer).get(), isEmpty);
+            expect(await newDb.select(newDb.achievement).get(), isEmpty);
+          },
+        );
       },
     );
   });
