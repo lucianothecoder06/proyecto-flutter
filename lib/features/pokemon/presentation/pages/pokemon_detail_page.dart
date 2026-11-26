@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,14 +5,20 @@ import 'package:go_router/go_router.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_detail.dart';
 import '../../domain/entities/pokemon_type.dart';
+import '../../domain/failures/failure.dart';
 import '../../domain/type_chart.dart';
 import '../pokemon_routes.dart';
-import '../providers/favorites_provider.dart';
 import '../providers/pokemon_detail_provider.dart';
 import '../providers/pokemon_lookup_provider.dart';
 import '../widgets/catalog_states.dart';
 import '../widgets/data_status_indicator.dart';
-import '../widgets/favorite_actions.dart';
+import '../widgets/detail/ability_tile.dart';
+import '../widgets/detail/detail_actions.dart';
+import '../widgets/detail/detail_header.dart';
+import '../widgets/detail/detail_labels.dart';
+import '../widgets/detail/detail_layout.dart';
+import '../widgets/detail/moves_section.dart';
+import '../widgets/detail/stats_view.dart';
 import '../widgets/pokemon_sprite.dart';
 import '../widgets/type_style.dart';
 
@@ -48,27 +52,23 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
   Widget build(BuildContext context) {
     final pokemonId = _varietyId ?? widget.pokemonId;
     final detail = ref.watch(pokemonDetailProvider(pokemonId));
-    final isFavorite = ref.watch(isFavoriteProvider(pokemonId)).value ?? false;
-    final name = detail.value?.pokemon.name;
+    final download = ref.watch(pokemonDetailDownloadProvider(pokemonId));
+    final loaded = detail.value;
+    final name = loaded?.pokemon.name;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(name == null ? '' : displayPokemonName(name)),
         actions: [
           const DataStatusIcon(),
-          if (name != null)
-            IconButton(
-              tooltip: isFavorite
-                  ? 'Quitar de favoritos'
-                  : 'Agregar a favoritos',
-              icon: Icon(
-                isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-                color: isFavorite ? const Color(0xFFF2B01E) : null,
-              ),
-              onPressed: () => unawaited(
-                toggleFavorite(context, ref, pokemonId: pokemonId, name: name),
-              ),
+          // RF-DET-10: compartir y favorito, en cuanto hay datos del Pokémon.
+          if (loaded != null) ...[
+            ShareDetailButton(detail: loaded),
+            AnimatedFavoriteButton(
+              pokemonId: pokemonId,
+              name: loaded.pokemon.name,
             ),
+          ],
         ],
       ),
       body: switch (detail) {
@@ -77,6 +77,12 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
           // movimientos elegida en la ficha anterior.
           key: ValueKey(value.pokemon.id),
           detail: value,
+          // Sin red y sin ficha guardada se siguen mostrando los datos del
+          // catálogo, con el aviso de que la ficha completa no bajó.
+          downloadError: download.isLoading ? null : download.error,
+          onRetry: () => ref
+            ..invalidate(pokemonDetailDownloadProvider(pokemonId))
+            ..invalidate(pokemonDetailProvider(pokemonId)),
           onSelectVariety: (id) => setState(() => _varietyId = id),
         ),
         AsyncError(:final error) => _DetailError(
@@ -159,14 +165,56 @@ class _DetailError extends StatelessWidget {
   }
 }
 
+/// La ficha completa no se pudo bajar y no había una guardada: se ve lo del
+/// catálogo (nombre, tipos, imagen, favorito) y se ofrece reintentar.
+class _DownloadFailed extends StatelessWidget {
+  const _DownloadFailed({required this.error, required this.onRetry});
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final message = error is NetworkFailure
+        ? 'Estás sin conexión: la ficha completa se descargará cuando vuelva '
+              'la red. Mientras, ves los datos guardados del catálogo.'
+        : 'No se pudo descargar la ficha completa. ${failureMessage(error)}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Material(
+        color: colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Row(
+            children: [
+              Icon(Icons.cloud_off, color: colors.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(child: Text(message)),
+              TextButton(onPressed: onRetry, child: const Text('Reintentar')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DetailView extends StatefulWidget {
   const _DetailView({
     required this.detail,
+    required this.onRetry,
     required this.onSelectVariety,
+    this.downloadError,
     super.key,
   });
 
   final PokemonDetail detail;
+
+  /// Por qué no se pudo bajar la ficha completa; nulo si va bien.
+  final Object? downloadError;
+  final VoidCallback onRetry;
 
   /// Llamado al tocar una variante del selector, con su id.
   final ValueChanged<int> onSelectVariety;
@@ -180,6 +228,14 @@ class _DetailViewState extends State<_DetailView> {
   /// más reciente.
   int? _versionGroupId;
 
+  /// Método de aprendizaje filtrado; `null` muestra todos (RF-DET-05).
+  String? _learnMethod;
+  MoveSort _moveSort = MoveSort.level;
+
+  /// Vista shiny de la cabecera (RF-DET-09). Se reinicia al cambiar de
+  /// variante porque la vista va con clave por Pokémon.
+  bool _shiny = false;
+
   @override
   Widget build(BuildContext context) {
     final d = widget.detail;
@@ -192,28 +248,48 @@ class _DetailViewState extends State<_DetailView> {
     final versions = <int, String>{
       for (final m in d.moves) m.versionGroupId: m.versionGroup,
     };
-    // Del juego más viejo al más nuevo. El id de PokeAPI no sirve: los
-    // juegos japoneses de la Gen I tienen ids 28 y 29, y salían por defecto.
+    // Del juego más viejo al más nuevo; el más nuevo sale por defecto.
     final versionIds = versions.keys.toList()
       ..sort(
-        (a, b) => _releaseRank(
+        (a, b) => versionGroupReleaseRank(
           versions[a]!,
           a,
-        ).compareTo(_releaseRank(versions[b]!, b)),
+        ).compareTo(versionGroupReleaseRank(versions[b]!, b)),
       );
     final selectedVersion = versions.containsKey(_versionGroupId)
         ? _versionGroupId
         : versionIds.lastOrNull;
-    final moves = _sortedMoves(
-      d.moves.where((m) => m.versionGroupId == selectedVersion),
+    final versionMoves = [
+      for (final m in d.moves)
+        if (m.versionGroupId == selectedVersion) m,
+    ];
+    final methods = learnMethodsOf(versionMoves);
+    // Un método que no existe en el juego elegido vuelve a «Todos».
+    final method = methods.contains(_learnMethod) ? _learnMethod : null;
+    final moves = filterAndSortMoves(
+      versionMoves,
+      method: method,
+      sort: _moveSort,
     );
 
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
-          child: _Header(pokemon: p, accent: accent),
+          child: DetailHeader(
+            detail: d,
+            accent: accent,
+            shiny: _shiny,
+            onShinyChanged: (value) => setState(() => _shiny = value),
+          ),
         ),
-        if (!d.isDownloaded)
+        if (!d.isDownloaded && widget.downloadError != null)
+          SliverToBoxAdapter(
+            child: _DownloadFailed(
+              error: widget.downloadError!,
+              onRetry: widget.onRetry,
+            ),
+          )
+        else if (!d.isDownloaded)
           const SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -228,24 +304,42 @@ class _DetailViewState extends State<_DetailView> {
             ),
           ),
         if (d.isDownloaded) ...[
+          // RF-DET-07: peso, altura y grupos huevo.
           _section(
             'Datos',
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Fact(label: 'Altura', value: _meters(d.heightMeters)),
-                _Fact(label: 'Peso', value: _kilograms(d.weightKilograms)),
-                _Fact(
-                  label: 'Total base',
-                  value: d.baseStatTotal?.toString() ?? '—',
+                Row(
+                  children: [
+                    _Fact(label: 'Altura', value: _meters(d.heightMeters)),
+                    _Fact(label: 'Peso', value: _kilograms(d.weightKilograms)),
+                  ],
                 ),
+                const SizedBox(height: 16),
+                Text(
+                  'Grupos huevo',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                if (d.eggGroups.isEmpty)
+                  const Text('—')
+                else
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final g in d.eggGroups)
+                        Chip(label: Text(eggGroupName(g.name))),
+                    ],
+                  ),
               ],
             ),
           ),
           if (d.stats.isNotEmpty)
-            _section(
-              'Estadísticas base',
-              Column(children: [for (final s in d.stats) _StatBar(stat: s)]),
-            ),
+            _section('Estadísticas base', StatsView(stats: d.stats)),
           if (p.types.isNotEmpty)
             _section('Daño recibido', _DamageTakenView(types: p.types)),
           if (d.abilities.isNotEmpty)
@@ -253,7 +347,7 @@ class _DetailViewState extends State<_DetailView> {
               'Habilidades',
               Column(
                 children: [
-                  for (final a in d.abilities) _AbilityTile(ability: a),
+                  for (final a in d.abilities) AbilityTile(ability: a),
                 ],
               ),
             ),
@@ -287,42 +381,40 @@ class _DetailViewState extends State<_DetailView> {
                 ],
               ),
             ),
-          if (d.eggGroups.isNotEmpty)
-            _section(
-              'Grupos huevo',
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final g in d.eggGroups)
-                    Chip(label: Text(_pretty(g.name))),
-                ],
-              ),
-            ),
+          _section('Regiones y juegos', RegionsAndGamesView(detail: d)),
           if (versionIds.isNotEmpty) ...[
             _section(
               'Movimientos',
-              DropdownButtonFormField<int>(
-                initialValue: selectedVersion,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Versión del juego',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                items: [
-                  for (final id in versionIds.reversed)
-                    DropdownMenuItem(
-                      value: id,
-                      child: Text(_pretty(versions[id]!)),
-                    ),
+              MovesControls(
+                versionGroups: [
+                  for (final id in versionIds.reversed) (id, versions[id]!),
                 ],
-                onChanged: (id) => setState(() => _versionGroupId = id),
+                selectedVersionGroup: selectedVersion,
+                onVersionGroupChanged: (id) =>
+                    setState(() => _versionGroupId = id),
+                methods: methods,
+                selectedMethod: method,
+                onMethodChanged: (m) => setState(() => _learnMethod = m),
+                sort: _moveSort,
+                onSortChanged: (s) => setState(() => _moveSort = s),
+                count: moves.length,
               ),
             ),
-            SliverList.builder(
-              itemCount: moves.length,
-              itemBuilder: (context, i) => _MoveTile(move: moves[i]),
-            ),
+            if (moves.isEmpty)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text('Sin movimientos con este filtro.'),
+                ),
+              )
+            else
+              // Virtualizada: solo construye las filas visibles, y todas
+              // miden lo que la primera, así no mide cada una al desplazar.
+              SliverPrototypeExtentList.builder(
+                prototypeItem: MoveTile(move: moves.first),
+                itemCount: moves.length,
+                itemBuilder: (context, i) => MoveTile(move: moves[i]),
+              ),
           ],
           const SliverToBoxAdapter(child: SizedBox(height: 32)),
         ],
@@ -343,25 +435,6 @@ class _DetailViewState extends State<_DetailView> {
       ),
     ),
   );
-
-  /// Por nivel primero (ordenados por nivel), luego MT, huevo, tutor y el
-  /// resto; dentro de cada grupo, por nombre.
-  static List<PokemonMove> _sortedMoves(Iterable<PokemonMove> moves) {
-    int rank(String method) => switch (method) {
-      'level-up' => 0,
-      'machine' => 1,
-      'egg' => 2,
-      'tutor' => 3,
-      _ => 4,
-    };
-    return moves.toList()..sort((a, b) {
-      final byMethod = rank(a.learnMethod).compareTo(rank(b.learnMethod));
-      if (byMethod != 0) return byMethod;
-      final byLevel = a.level.compareTo(b.level);
-      if (byLevel != 0) return byLevel;
-      return a.name.compareTo(b.name);
-    });
-  }
 
   static String _meters(double? v) =>
       v == null ? '—' : '${v.toStringAsFixed(1).replaceAll('.', ',')} m';
@@ -412,113 +485,7 @@ String _typeName(String apiName) {
   return _pretty(apiName);
 }
 
-/// Grupos de versiones en orden de lanzamiento, según el campo `order` de
-/// `/version-group` en PokeAPI.
-const _versionGroupOrder = [
-  'red-green-japan',
-  'blue-japan',
-  'red-blue',
-  'yellow',
-  'gold-silver',
-  'crystal',
-  'ruby-sapphire',
-  'emerald',
-  'colosseum',
-  'xd',
-  'firered-leafgreen',
-  'diamond-pearl',
-  'platinum',
-  'heartgold-soulsilver',
-  'black-white',
-  'black-2-white-2',
-  'x-y',
-  'omega-ruby-alpha-sapphire',
-  'sun-moon',
-  'ultra-sun-ultra-moon',
-  'lets-go-pikachu-lets-go-eevee',
-  'sword-shield',
-  'the-isle-of-armor',
-  'the-crown-tundra',
-  'brilliant-diamond-shining-pearl',
-  'legends-arceus',
-  'scarlet-violet',
-  'the-teal-mask',
-  'the-indigo-disk',
-  'legends-za',
-  'mega-dimension',
-  'champions',
-];
-
-/// Posición de un grupo de versiones en [_versionGroupOrder]. Uno que no
-/// esté en la lista es de un juego posterior: va al final, por su id.
-int _releaseRank(String versionGroup, int id) {
-  final index = _versionGroupOrder.indexOf(versionGroup);
-  return index >= 0 ? index : _versionGroupOrder.length + id;
-}
-
-/// [base] escalado con la letra del sistema, hasta 1,75 veces: con letra
-/// grande los textos de ancho fijo se partían o se cortaban.
-double _scaledWidth(TextScaler scaler, double base) =>
-    scaler.scale(base).clamp(base, base * 1.75);
-
-String _pretty(String apiName) {
-  final text = apiName.replaceAll('-', ' ');
-  return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.pokemon, required this.accent});
-
-  final Pokemon pokemon;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            accent.withValues(alpha: 0.28),
-            accent.withValues(alpha: 0.04),
-          ],
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-        child: Column(
-          children: [
-            PokemonSprite(
-              url: pokemon.artworkUrl ?? pokemon.spriteUrl,
-              size: 200,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              dexLabel(pokemon.dexNumber),
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.outline,
-              ),
-            ),
-            Text(
-              displayPokemonName(pokemon.name),
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              children: [for (final t in pokemon.types) TypeBadge(type: t)],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+String _pretty(String apiName) => prettyApiName(apiName);
 
 class _Fact extends StatelessWidget {
   const _Fact({required this.label, required this.value});
@@ -550,135 +517,6 @@ class _Fact extends StatelessWidget {
               color: theme.colorScheme.outline,
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatBar extends StatelessWidget {
-  const _StatBar({required this.stat});
-
-  final PokemonStat stat;
-
-  static const _labels = {
-    'hp': 'PS',
-    'attack': 'Ataque',
-    'defense': 'Defensa',
-    'special-attack': 'At. Esp.',
-    'special-defense': 'Def. Esp.',
-    'speed': 'Velocidad',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scaler = MediaQuery.textScalerOf(context);
-    final value = stat.baseStat;
-    final color = value < 50
-        ? const Color(0xFFE5533D)
-        : value < 80
-        ? const Color(0xFFF2A51E)
-        : value < 110
-        ? const Color(0xFF6CB33E)
-        : const Color(0xFF2E9E6B);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          // Los anchos crecen con la letra: fijos, con letra grande partían
-          // «Defensa» en dos y apilaban las cifras del valor.
-          SizedBox(
-            width: _scaledWidth(scaler, 84),
-            child: Text(
-              _labels[stat.name] ?? _pretty(stat.name),
-              style: theme.textTheme.bodyMedium,
-            ),
-          ),
-          SizedBox(
-            width: _scaledWidth(scaler, 36),
-            child: Text(
-              '$value',
-              textAlign: TextAlign.right,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                // 255 es el máximo posible de una estadística base.
-                value: (value / 255).clamp(0, 1),
-                minHeight: 8,
-                color: color,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AbilityTile extends StatelessWidget {
-  const _AbilityTile({required this.ability});
-
-  final PokemonAbility ability;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Flexible(
-                child: Text(
-                  _pretty(ability.displayName),
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-              if (ability.isHidden) ...[
-                const SizedBox(width: 8),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.tertiaryContainer,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1,
-                    ),
-                    child: Text(
-                      'Oculta',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onTertiaryContainer,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          if (ability.shortEffect case final effect?)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                effect,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -748,7 +586,7 @@ class _EvolutionCard extends ConsumerWidget {
         .join(' o ');
 
     return SizedBox(
-      width: _scaledWidth(MediaQuery.textScalerOf(context), 104),
+      width: scaledWidth(MediaQuery.textScalerOf(context), 104),
       child: Card(
         elevation: 0,
         color: isCurrent
@@ -854,7 +692,7 @@ class _Varieties extends StatelessWidget {
   Widget _variety(BuildContext context, ThemeData theme, Pokemon v) {
     final isCurrent = v.id == currentId;
     return SizedBox(
-      width: _scaledWidth(MediaQuery.textScalerOf(context), 112),
+      width: scaledWidth(MediaQuery.textScalerOf(context), 112),
       child: Card(
         elevation: 0,
         color: isCurrent
@@ -862,9 +700,7 @@ class _Varieties extends StatelessWidget {
             : theme.colorScheme.surfaceContainerHigh,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: isCurrent
-              ? null
-              : () => onSelect(v.id),
+          onTap: isCurrent ? null : () => onSelect(v.id),
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(
@@ -948,39 +784,6 @@ class _DamageTakenView extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _MoveTile extends StatelessWidget {
-  const _MoveTile({required this.move});
-
-  final PokemonMove move;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final method = switch (move.learnMethod) {
-      'level-up' => 'Nv. ${move.level}',
-      'machine' => 'MT',
-      'egg' => 'Huevo',
-      'tutor' => 'Tutor',
-      _ => _pretty(move.learnMethod),
-    };
-    return ListTile(
-      dense: true,
-      visualDensity: VisualDensity.compact,
-      leading: SizedBox(
-        width: _scaledWidth(MediaQuery.textScalerOf(context), 56),
-        child: Text(
-          method,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.outline,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-      ),
-      title: Text(_pretty(move.name)),
     );
   }
 }

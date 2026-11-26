@@ -6,16 +6,20 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 /// `cached_network_image`: al volver a la lista, o sin red, sale del caché.
 ///
 /// Si el Pokémon no tiene imagen (PS-08), mientras se descarga o si la
-/// descarga falla, se pinta [PokemonSilhouette] en su lugar.
+/// descarga falla, se pinta [PokemonSilhouette] en su lugar. Con
+/// [fallbackUrl], un fallo prueba antes esa otra imagen (RF-DET-01: el
+/// artwork oficial y, si no carga, el sprite).
 class PokemonSprite extends StatelessWidget {
   const PokemonSprite({
     required this.url,
+    this.fallbackUrl,
     this.size = 56,
     this.cacheManager,
     super.key,
   });
 
   final String? url;
+  final String? fallbackUrl;
   final double size;
 
   /// Solo para pruebas; en la app se usa el caché por defecto.
@@ -24,8 +28,18 @@ class PokemonSprite extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = this.url;
+    final fallbackUrl = this.fallbackUrl;
     final silhouette = PokemonSilhouette(size: size);
-    if (url == null || url.isEmpty) return silhouette;
+    final hasFallback =
+        fallbackUrl != null && fallbackUrl.isNotEmpty && fallbackUrl != url;
+    final fallback = hasFallback
+        ? PokemonSprite(
+            url: fallbackUrl,
+            size: size,
+            cacheManager: cacheManager,
+          )
+        : silhouette;
+    if (url == null || url.isEmpty) return fallback;
 
     // Decodifica al tamaño en pantalla, no al original (RNF-REN-01).
     final decodeSize = (size * MediaQuery.devicePixelRatioOf(context)).round();
@@ -38,7 +52,7 @@ class PokemonSprite extends StatelessWidget {
       fit: BoxFit.contain,
       memCacheWidth: decodeSize,
       placeholder: (_, _) => silhouette,
-      errorWidget: (_, _, _) => silhouette,
+      errorWidget: (_, _, _) => fallback,
       fadeInDuration: const Duration(milliseconds: 150),
     );
   }

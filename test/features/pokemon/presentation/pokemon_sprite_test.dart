@@ -19,6 +19,19 @@ class FakeCacheManager extends Fake implements BaseCacheManager {
   }) => controller.stream;
 }
 
+/// Caché con una descarga por URL, para probar el respaldo.
+class PerUrlCacheManager extends Fake implements BaseCacheManager {
+  final controllers = <String, StreamController<FileResponse>>{};
+
+  @override
+  Stream<FileResponse> getFileStream(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+    bool withProgress = false,
+  }) => controllers.putIfAbsent(url, StreamController.new).stream;
+}
+
 void main() {
   Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 
@@ -61,5 +74,33 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PokemonSilhouette), findsOneWidget);
+  });
+
+  testWidgets('si falla el artwork prueba el sprite de respaldo (RF-DET-01)', (
+    tester,
+  ) async {
+    final cache = PerUrlCacheManager();
+    addTearDown(
+      () => Future.wait(cache.controllers.values.map((c) => c.close())),
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        PokemonSprite(
+          url: 'https://x/art.png',
+          fallbackUrl: 'https://x/sprite.png',
+          cacheManager: cache,
+        ),
+      ),
+    );
+    cache.controllers['https://x/art.png']!.addError(
+      const HttpExceptionWithStatus(404, 'Not found'),
+    );
+    await tester.pumpAndSettle();
+
+    final images = tester
+        .widgetList<CachedNetworkImage>(find.byType(CachedNetworkImage))
+        .map((i) => i.imageUrl);
+    expect(images, contains('https://x/sprite.png'));
   });
 }
