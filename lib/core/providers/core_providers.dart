@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database/app_database.dart';
 import '../network/request_log_interceptor.dart';
+import '../network/simulated_outage.dart';
 
 /// Única instancia de la base local en toda la app (RNF-MAN-03). Se cierra
 /// cuando se destruye el `ProviderScope`.
@@ -22,15 +23,23 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 /// Una página de 100 Pokémon tarda bastante menos; si se pasa, se trata como
 /// fallo de red y entra el backoff.
 final dioProvider = Provider<Dio>((ref) {
-  final dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 5),
-      sendTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
-      contentType: Headers.jsonContentType,
-      responseType: ResponseType.json,
-    ),
-  )..interceptors.add(RequestLogInterceptor());
+  final dio =
+      Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 5),
+            sendTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+            contentType: Headers.jsonContentType,
+            responseType: ResponseType.json,
+          ),
+        )
+        ..interceptors.addAll([
+          // PA-08: el interruptor de Ajustes corta aquí todas las peticiones.
+          SimulatedOutageInterceptor(
+            () => ref.read(simulatedApiOutageProvider),
+          ),
+          RequestLogInterceptor(),
+        ]);
   ref.onDispose(dio.close);
   return dio;
 });

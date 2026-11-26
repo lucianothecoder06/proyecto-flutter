@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../core/settings/ajustes_page.dart';
 import '../core/widgets/app_shell.dart';
 import '../features/pokemon/presentation/pages/catalog_page.dart';
 import '../features/pokemon/presentation/pages/favorites_page.dart';
@@ -29,6 +30,10 @@ final appRouter = GoRouter(
         GoRoute(
           path: PokemonRoutes.favorites,
           builder: (context, state) => const FavoritesPage(),
+        ),
+        GoRoute(
+          path: ajustesRoute,
+          builder: (context, state) => const AjustesPage(),
         ),
         GoRoute(
           path: PokemonRoutes.detailPattern,
