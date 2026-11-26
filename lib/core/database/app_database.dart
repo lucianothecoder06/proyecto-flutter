@@ -5,6 +5,8 @@ import '../../features/pokemon/data/local/detail_tables.dart';
 import '../../features/pokemon/data/local/pokemon_dao.dart';
 import '../../features/pokemon/data/local/pokemon_detail_dao.dart';
 import '../../features/pokemon/data/local/tables.dart';
+import '../../features/pokemon/data/local/trivia_dao.dart';
+import '../../features/pokemon/data/local/trivia_tables.dart';
 import 'app_database.steps.dart';
 
 part 'app_database.g.dart';
@@ -31,8 +33,12 @@ part 'app_database.g.dart';
     EggGroupEntries,
     SpeciesEggGroupEntries,
     PokemonFormEntries,
+    // v3: trivia (RF-TRV).
+    TriviaResultEntries,
+    TriviaAnswerEntries,
+    AchievementEntries,
   ],
-  daos: [PokemonDao, PokemonDetailDao],
+  daos: [PokemonDao, PokemonDetailDao, TriviaDao],
 )
 class AppDatabase extends _$AppDatabase {
   /// Sin argumentos abre el archivo `pokedex` del dispositivo; las pruebas
@@ -41,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pokedex'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// Migraciones por pasos (PS-10). Cada versión del esquema está guardada en
   /// `drift_schemas/` y `app_database.steps.dart` se genera desde ahí con
@@ -96,6 +102,14 @@ class AppDatabase extends _$AppDatabase {
         ]) {
           await m.createIndex(index);
         }
+      },
+      // v2 → v3: trivia (RF-TRV). Solo son tablas nuevas; el catálogo, el
+      // detalle y los favoritos no se tocan.
+      from2To3: (m, schema) async {
+        await m.createTable(schema.triviaResult);
+        await m.createTable(schema.triviaAnswer);
+        await m.createTable(schema.achievement);
+        await m.createIndex(schema.idxTriviaAnswerResultId);
       },
     ),
     // SQLite trae las claves foráneas apagadas; sin esto, borrar un Pokémon

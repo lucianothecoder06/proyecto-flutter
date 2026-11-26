@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/settings/ajustes_page.dart';
 import '../../domain/entities/catalog_query.dart';
 import '../../domain/entities/pokemon.dart';
 import '../pokemon_routes.dart';
@@ -50,6 +51,11 @@ class CatalogPage extends ConsumerWidget {
             tooltip: 'Favoritos',
             icon: const Icon(Icons.star_rounded),
             onPressed: () => context.push(PokemonRoutes.favorites),
+          ),
+          IconButton(
+            tooltip: 'Ajustes',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push(ajustesRoute),
           ),
         ],
       ),
