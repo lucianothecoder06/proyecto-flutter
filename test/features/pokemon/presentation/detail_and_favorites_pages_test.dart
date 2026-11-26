@@ -19,10 +19,19 @@ import 'package:pokedex/features/pokemon/presentation/pages/pokemon_detail_page.
 
 /// Solo la ficha; el resto del contrato no lo usan estas pantallas.
 class FakeDetailRepository implements PokemonRepository {
-  final detail = StreamController<PokemonDetail?>.broadcast();
+  final _details = <int, StreamController<PokemonDetail?>>{};
+
+  /// Canal de la ficha de [id]: cada Pokémon (o variante) tiene el suyo.
+  StreamController<PokemonDetail?> controllerFor(int id) =>
+      _details.putIfAbsent(id, () => StreamController.broadcast());
+
+  /// Atajo para la ficha del Pokémon 1, que es la de estas pruebas.
+  StreamController<PokemonDetail?> get detail => controllerFor(1);
+
+  Future<void> close() => Future.wait(_details.values.map((c) => c.close()));
 
   @override
-  Stream<PokemonDetail?> watchPokemonDetail(int id) => detail.stream;
+  Stream<PokemonDetail?> watchPokemonDetail(int id) => controllerFor(id).stream;
 
   @override
   Future<Pokemon> getPokemon(int id) async =>
@@ -94,7 +103,7 @@ void main() {
   late FakeDetailRepository repository;
 
   setUp(() => repository = FakeDetailRepository());
-  tearDown(() => repository.detail.close());
+  tearDown(() => repository.close());
 
   Future<void> pumpDetail(WidgetTester tester, {double textScale = 1}) =>
       tester.pumpWidget(
@@ -285,6 +294,83 @@ void main() {
         find.text('Subir nivel · en un lugar concreto o Piedra Hoja'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('sin evoluciones muestra «No evoluciona»', (tester) async {
+      tallScreen(tester);
+      await pumpDetail(tester);
+      repository.detail.add(
+        PokemonDetail(pokemon: bulbasaur, fetchedAt: DateTime(2026, 11, 13)),
+      );
+      await tester.pump();
+
+      expect(find.text('Evolución'), findsOneWidget);
+      expect(find.text('No evoluciona'), findsOneWidget);
+    });
+
+    testWidgets('elegir una variante cambia la ficha en la misma pantalla', (
+      tester,
+    ) async {
+      tallScreen(tester);
+      await pumpDetail(tester);
+      const mega = Pokemon(
+        id: 10033,
+        name: 'venusaur-mega',
+        dexNumber: 3,
+        generationId: 1,
+        types: [PokemonType(id: 10, name: 'fire')],
+      );
+      repository.detail.add(
+        PokemonDetail(
+          pokemon: bulbasaur,
+          fetchedAt: DateTime(2026, 11, 13),
+          varieties: const [bulbasaur, mega],
+        ),
+      );
+      await tester.pump();
+      expect(find.text('#0001'), findsOneWidget);
+
+      await tester.tap(find.text('Venusaur-mega'));
+      await tester.pump(); // la nueva variante empieza a escucharse
+      repository.controllerFor(10033).add(
+        PokemonDetail(pokemon: mega, fetchedAt: DateTime(2026, 11, 13)),
+      );
+      await tester.pump();
+
+      expect(find.text('#0003'), findsOneWidget);
+      expect(find.text('#0001'), findsNothing);
+    });
+
+    testWidgets('las formas se listan con su nombre', (tester) async {
+      tallScreen(tester);
+      await pumpDetail(tester);
+      repository.detail.add(
+        PokemonDetail(
+          pokemon: bulbasaur,
+          fetchedAt: DateTime(2026, 11, 13),
+          forms: const [
+            PokemonForm(
+              id: 1,
+              name: 'bulbasaur',
+              isDefault: true,
+              isMega: false,
+              isBattleOnly: false,
+            ),
+            PokemonForm(
+              id: 2,
+              name: 'bulbasaur-b',
+              formName: 'b',
+              isDefault: false,
+              isMega: false,
+              isBattleOnly: false,
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Formas'), findsOneWidget);
+      expect(find.text('B'), findsOneWidget);
     });
 
     testWidgets('si falla sin ficha guardada ofrece reintentar', (

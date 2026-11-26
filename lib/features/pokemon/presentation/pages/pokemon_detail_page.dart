@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_detail.dart';
+import '../../domain/entities/pokemon_type.dart';
+import '../../domain/type_chart.dart';
 import '../pokemon_routes.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/pokemon_detail_provider.dart';
@@ -22,13 +24,29 @@ import '../widgets/type_style.dart';
 /// (nombre, tipos, imagen) y, cuando termina la descarga bajo demanda, con
 /// estadísticas, habilidades, evolución, variantes y movimientos. Si no hay
 /// red pero la ficha ya estaba guardada, se ve igual (offline-first).
-class PokemonDetailPage extends ConsumerWidget {
+class PokemonDetailPage extends ConsumerStatefulWidget {
   const PokemonDetailPage({required this.pokemonId, super.key});
 
   final int pokemonId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PokemonDetailPage> createState() => _PokemonDetailPageState();
+}
+
+class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
+  /// Variante elegida en el selector de la ficha; `null` muestra la de la
+  /// ruta. Elegirla no navega: sprite, tipos y movimientos cambian aquí.
+  int? _varietyId;
+
+  @override
+  void didUpdateWidget(covariant PokemonDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pokemonId != widget.pokemonId) _varietyId = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pokemonId = _varietyId ?? widget.pokemonId;
     final detail = ref.watch(pokemonDetailProvider(pokemonId));
     final isFavorite = ref.watch(isFavoriteProvider(pokemonId)).value ?? false;
     final name = detail.value?.pokemon.name;
@@ -54,7 +72,13 @@ class PokemonDetailPage extends ConsumerWidget {
         ],
       ),
       body: switch (detail) {
-        AsyncValue(:final value?) => _DetailView(detail: value),
+        AsyncValue(:final value?) => _DetailView(
+          // Clave por Pokémon: cambiar de variante reinicia la versión de
+          // movimientos elegida en la ficha anterior.
+          key: ValueKey(value.pokemon.id),
+          detail: value,
+          onSelectVariety: (id) => setState(() => _varietyId = id),
+        ),
         AsyncError(:final error) => _DetailError(
           error: error,
           onRetry: () => ref.invalidate(pokemonDetailProvider(pokemonId)),
@@ -136,9 +160,16 @@ class _DetailError extends StatelessWidget {
 }
 
 class _DetailView extends StatefulWidget {
-  const _DetailView({required this.detail});
+  const _DetailView({
+    required this.detail,
+    required this.onSelectVariety,
+    super.key,
+  });
 
   final PokemonDetail detail;
+
+  /// Llamado al tocar una variante del selector, con su id.
+  final ValueChanged<int> onSelectVariety;
 
   @override
   State<_DetailView> createState() => _DetailViewState();
@@ -215,6 +246,8 @@ class _DetailViewState extends State<_DetailView> {
               'Estadísticas base',
               Column(children: [for (final s in d.stats) _StatBar(stat: s)]),
             ),
+          if (p.types.isNotEmpty)
+            _section('Daño recibido', _DamageTakenView(types: p.types)),
           if (d.abilities.isNotEmpty)
             _section(
               'Habilidades',
@@ -224,15 +257,35 @@ class _DetailViewState extends State<_DetailView> {
                 ],
               ),
             ),
-          if (d.evolutionChain case final chain? when !chain.isSingleStage)
-            _section(
-              'Evolución',
-              _EvolutionView(chain: chain, currentSpeciesId: p.dexNumber),
+          _section('Evolución', switch (d.evolutionChain) {
+            final chain? when !chain.isSingleStage => _EvolutionView(
+              chain: chain,
+              currentSpeciesId: p.dexNumber,
             ),
+            _ => Text('No evoluciona', style: theme.textTheme.bodyMedium),
+          }),
           if (d.varieties.length > 1)
             _section(
               'Variantes',
-              _Varieties(varieties: d.varieties, currentId: p.id),
+              _Varieties(
+                varieties: d.varieties,
+                currentId: p.id,
+                onSelect: widget.onSelectVariety,
+              ),
+            ),
+          // Las formas cosméticas (Unown A, Pikachu con gorra) no tienen
+          // sprite ni movimientos propios en los datos, así que solo se listan.
+          if (d.forms.length > 1)
+            _section(
+              'Formas',
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final f in d.forms)
+                    Chip(label: Text(_pretty(f.formName ?? f.name))),
+                ],
+              ),
             ),
           if (d.eggGroups.isNotEmpty)
             _section(
@@ -766,10 +819,15 @@ class _EvolutionCard extends ConsumerWidget {
 }
 
 class _Varieties extends StatelessWidget {
-  const _Varieties({required this.varieties, required this.currentId});
+  const _Varieties({
+    required this.varieties,
+    required this.currentId,
+    required this.onSelect,
+  });
 
   final List<Pokemon> varieties;
   final int currentId;
+  final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -806,7 +864,7 @@ class _Varieties extends StatelessWidget {
         child: InkWell(
           onTap: isCurrent
               ? null
-              : () => context.push(PokemonRoutes.detail(v.id)),
+              : () => onSelect(v.id),
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(
@@ -825,6 +883,71 @@ class _Varieties extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Tipos que hacen daño extra, resistido o nulo a este Pokémon (RF-DET-06),
+/// agrupados por multiplicador. Sale de [TypeChart], sin red.
+class _DamageTakenView extends StatelessWidget {
+  const _DamageTakenView({required this.types});
+
+  final List<PokemonType> types;
+
+  static String _label(int percent) => switch (percent) {
+    400 => '×4',
+    200 => '×2',
+    50 => '×0.5',
+    25 => '×0.25',
+    _ => '×0',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final groups = TypeChart.damageTaken([for (final t in types) t.id]);
+    if (groups.isEmpty) {
+      return Text(
+        'Sin debilidades ni resistencias.',
+        style: theme.textTheme.bodyMedium,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final entry in groups.entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 56,
+                  child: Text(
+                    _label(entry.key),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+                Expanded(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final id in entry.value)
+                        TypeBadge(
+                          type: PokemonType(
+                            id: id,
+                            name: TypeStyle.all[id]!.$1,
+                          ),
+                          dense: true,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
