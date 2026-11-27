@@ -83,7 +83,13 @@ class CatalogPage extends ConsumerWidget {
                 onRetry: retrySync,
                 isIncomplete: isIncomplete,
               ),
-            Expanded(child: _CatalogBody(fullCatalog: value)),
+            Expanded(
+              child: _CatalogBody(
+                fullCatalog: value,
+                // El aviso de error ya dice que el catálogo está incompleto.
+                showPartialNotice: sync is! AsyncError || sync.isLoading,
+              ),
+            ),
           ],
         ),
         AsyncError(:final error, isLoading: false) => CatalogError(
@@ -97,11 +103,20 @@ class CatalogPage extends ConsumerWidget {
 }
 
 /// Elige entre el catálogo completo y el filtrado, y pinta el aviso de
-/// catálogo parcial cuando hay filtros (RF-FIL-05 · PA-05).
+/// catálogo parcial (RF-FIL-05 · PA-05) en cuanto hay búsqueda, filtros u
+/// otro orden: con el catálogo a medias pueden faltar resultados, y el
+/// primero de un orden (por ejemplo el mayor total base) puede no estar
+/// descargado todavía.
 class _CatalogBody extends ConsumerWidget {
-  const _CatalogBody({required this.fullCatalog});
+  const _CatalogBody({
+    required this.fullCatalog,
+    required this.showPartialNotice,
+  });
 
   final List<Pokemon> fullCatalog;
+
+  /// `false` si otro aviso (el de error de descarga) ya lo cuenta.
+  final bool showPartialNotice;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -111,9 +126,7 @@ class _CatalogBody extends ConsumerWidget {
     }
 
     final filtered = ref.watch(filteredCatalogProvider);
-    final completeness = query.hasFilters
-        ? ref.watch(catalogCompletenessProvider).value
-        : null;
+    final completeness = ref.watch(catalogCompletenessProvider).value;
     final partial = completeness != null && !completeness.isComplete;
 
     final Widget list = switch (filtered) {
@@ -133,7 +146,11 @@ class _CatalogBody extends ConsumerWidget {
 
     return Column(
       children: [
-        if (partial) _PartialCatalogNotice(missing: completeness.missingCount),
+        if (partial && showPartialNotice)
+          _PartialCatalogNotice(
+            missing: completeness.missingCount,
+            filtering: query.hasFilters,
+          ),
         Expanded(child: list),
       ],
     );
@@ -214,9 +231,13 @@ class _NoResults extends ConsumerWidget {
 }
 
 class _PartialCatalogNotice extends StatelessWidget {
-  const _PartialCatalogNotice({required this.missing});
+  const _PartialCatalogNotice({required this.missing, required this.filtering});
 
   final int? missing;
+
+  /// Con búsqueda o filtros pueden faltar resultados; solo con otro orden,
+  /// lo que falta es parte de la lista ordenada.
+  final bool filtering;
 
   @override
   Widget build(BuildContext context) {
@@ -232,9 +253,8 @@ class _PartialCatalogNotice extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                count == null || count == 0
-                    ? 'El catálogo aún se está descargando: puede que falten resultados.'
-                    : 'Faltan $count Pokémon por descargar: puede que falten resultados.',
+                '${count == null || count == 0 ? 'El catálogo aún se está descargando' : 'Faltan $count Pokémon por descargar'}: '
+                '${filtering ? 'puede que falten resultados.' : 'el orden solo incluye los ya guardados.'}',
                 style: TextStyle(color: colors.onSecondaryContainer),
               ),
             ),

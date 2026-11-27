@@ -17,6 +17,7 @@ import 'package:pokedex/features/pokemon/domain/entities/sync_status.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex/features/pokemon/presentation/pages/catalog_page.dart';
+import 'package:pokedex/features/pokemon/presentation/widgets/catalog_filters_bar.dart';
 import 'package:pokedex/features/pokemon/presentation/widgets/pokemon_tile.dart';
 import 'package:pokedex/features/pokemon/presentation/widgets/catalog_states.dart';
 
@@ -321,6 +322,173 @@ void main() {
     });
   });
 
+  group('búsqueda con debounce (RF-CAT-03)', () {
+    Future<void> pumpList(WidgetTester tester) async {
+      await pumpPage(tester);
+      repository.controller.add([pokemon(25, 'pikachu')]);
+      await tester.pump();
+    }
+
+    test('la espera está entre 300 y 500 ms', () {
+      expect(
+        CatalogFiltersBar.searchDebounce.inMilliseconds,
+        inInclusiveRange(300, 500),
+      );
+    });
+
+    testWidgets('no consulta hasta que se deja de escribir', (tester) async {
+      await pumpList(tester);
+
+      for (final text in ['p', 'pi', 'pik', 'pika']) {
+        await tester.enterText(find.byType(TextField), text);
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(repository.queries, isEmpty, reason: 'aún escribiendo');
+
+      await tester.pump(CatalogFiltersBar.searchDebounce);
+      await tester.pump();
+      expect(repository.queries.map((q) => q.searchText), ['pika']);
+    });
+
+    testWidgets('antes de 300 ms no consulta', (tester) async {
+      await pumpList(tester);
+
+      await tester.enterText(find.byType(TextField), 'pika');
+      await tester.pump(const Duration(milliseconds: 299));
+      expect(repository.queries, isEmpty);
+
+      await tester.pump(const Duration(milliseconds: 201));
+      await tester.pump();
+      expect(repository.queries.single.searchText, 'pika');
+    });
+
+    testWidgets('«Buscar» en el teclado consulta sin esperar', (tester) async {
+      await pumpList(tester);
+
+      await tester.enterText(find.byType(TextField), 'pika');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      expect(repository.queries.single.searchText, 'pika');
+
+      // El temporizador pendiente se canceló: no repite la consulta.
+      await tester.pump(CatalogFiltersBar.searchDebounce * 2);
+      expect(repository.queries, hasLength(1));
+    });
+  });
+
+  group('controles de filtro y orden (RF-FIL-05)', () {
+    // Sin `pumpAndSettle`: la lista filtrada muestra un indicador que gira
+    // hasta que su stream emite, y nunca se asentaría.
+    Future<void> settleSheet(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    Future<void> pumpList(WidgetTester tester) async {
+      await pumpPage(tester);
+      repository.controller.add([
+        pokemon(1, 'bulbasaur'),
+        pokemon(4, 'charmander'),
+      ]);
+      await tester.pump();
+    }
+
+    testWidgets('el orden se elige en su hoja', (tester) async {
+      await pumpList(tester);
+
+      await tester.tap(find.text('Número'));
+      await settleSheet(tester);
+      await tester.tap(find.text('Nombre'));
+      await tester.pump();
+      await tester.tap(find.text('Descendente'));
+      await tester.pump();
+      await tester.tap(find.text('Listo'));
+      await settleSheet(tester);
+
+      expect(repository.queries.last.sortField, CatalogSortField.name);
+      expect(repository.queries.last.sortDirection, SortDirection.descending);
+      expect(find.text('Nombre'), findsOneWidget, reason: 'chip actualizado');
+    });
+
+    testWidgets('la generación se elige en su hoja y «Limpiar» la quita', (
+      tester,
+    ) async {
+      await pumpList(tester);
+
+      await tester.tap(find.text('Generación'));
+      await settleSheet(tester);
+      await tester.tap(find.text('Gen I'));
+      await settleSheet(tester);
+
+      expect(repository.queries.last.generationId, 1);
+      expect(find.text('Gen I'), findsOneWidget);
+
+      await tester.tap(find.text('Limpiar'));
+      await settleSheet(tester);
+      expect(find.text('Generación'), findsOneWidget);
+    });
+
+    testWidgets('con el catálogo a medias, ordenar también avisa (PA-05)', (
+      tester,
+    ) async {
+      repository.completeness = const CatalogCompleteness(
+        storedCount: 100,
+        totalCount: 1302,
+        isComplete: false,
+      );
+      await pumpList(tester);
+      expect(find.textContaining('por descargar'), findsNothing);
+
+      await tester.tap(find.text('Número'));
+      await settleSheet(tester);
+      await tester.tap(find.text('Total de estadísticas base'));
+      await tester.tap(find.text('Listo'));
+      await settleSheet(tester);
+
+      expect(
+        find.text(
+          'Faltan 1202 Pokémon por descargar: el orden solo incluye los ya '
+          'guardados.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('con el catálogo completo no hay aviso', (tester) async {
+      await pumpList(tester);
+
+      await tester.enterText(find.byType(TextField), 'bulb');
+      await tester.pump(CatalogFiltersBar.searchDebounce);
+      repository.filtered.add([pokemon(1, 'bulbasaur')]);
+      await tester.pump();
+
+      expect(find.textContaining('por descargar'), findsNothing);
+      expect(find.textContaining('descargando'), findsNothing);
+    });
+
+    testWidgets('si la descarga falló, solo queda el aviso de error', (
+      tester,
+    ) async {
+      repository.completeness = const CatalogCompleteness(
+        storedCount: 100,
+        totalCount: 1302,
+        isComplete: false,
+      );
+      await pumpPage(tester);
+      repository.controller.add([pokemon(1, 'bulbasaur')]);
+      repository.failSync(const NetworkFailure('sin red'));
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField), 'bulb');
+      await tester.pump(CatalogFiltersBar.searchDebounce);
+      repository.filtered.add([pokemon(1, 'bulbasaur')]);
+      await tester.pump();
+
+      expect(find.byType(CatalogSyncErrorBanner), findsOneWidget);
+      expect(find.textContaining('por descargar'), findsNothing);
+    });
+  });
+
   group('búsqueda y filtros', () {
     testWidgets('al escribir pasa al catálogo filtrado en SQL (RF-FIL-01)', (
       tester,
@@ -333,7 +501,7 @@ void main() {
       await tester.pump();
 
       await tester.enterText(find.byType(TextField), 'char');
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(CatalogFiltersBar.searchDebounce);
       repository.filtered.add([pokemon(4, 'charmander')]);
       await tester.pump();
 
@@ -348,7 +516,7 @@ void main() {
       await tester.pump();
 
       await tester.enterText(find.byType(TextField), 'zzz');
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(CatalogFiltersBar.searchDebounce);
       repository.filtered.add([]);
       await tester.pump();
 
@@ -392,7 +560,7 @@ void main() {
         await tester.pump();
 
         await tester.enterText(find.byType(TextField), 'bulb');
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(CatalogFiltersBar.searchDebounce);
         repository.filtered.add([pokemon(1, 'bulbasaur')]);
         await tester.pump();
 

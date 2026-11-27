@@ -9,15 +9,17 @@ import '../providers/catalog_query_provider.dart';
 import 'type_style.dart';
 
 /// Búsqueda, filtros de tipo y generación, y orden del catálogo
-/// (RF-FIL-01 · RF-FIL-03 · RF-FIL-04).
+/// (RF-CAT-03 · RF-FIL-01 · RF-FIL-03 · RF-FIL-04 · RF-FIL-05).
 ///
 /// Todo se lee y se escribe en [catalogQueryProvider], que ya guarda la
 /// consulta entre sesiones; este widget solo la presenta.
 class CatalogFiltersBar extends ConsumerStatefulWidget {
   const CatalogFiltersBar({super.key});
 
-  /// Espera tras la última tecla antes de consultar la base.
-  static const searchDebounce = Duration(milliseconds: 250);
+  /// Espera tras la última tecla antes de consultar la base (RF-CAT-03 pide
+  /// entre 300 y 500 ms): escribir «pikachu» de corrido lanza una sola
+  /// consulta, no siete. «Buscar» en el teclado no espera.
+  static const searchDebounce = Duration(milliseconds: 350);
 
   @override
   ConsumerState<CatalogFiltersBar> createState() => _CatalogFiltersBarState();
@@ -49,6 +51,13 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
       unawaited(_notifier.setSearchText(text));
     });
     setState(() {}); // Muestra u oculta la «x» del campo.
+  }
+
+  /// «Buscar» en el teclado: manda el texto ya, sin esperar el debounce.
+  void _submitSearch(String text) {
+    _debounce?.cancel();
+    _sentText = text;
+    unawaited(_notifier.setSearchText(text));
   }
 
   void _clearSearch() {
@@ -98,6 +107,7 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
             TextField(
               controller: _search,
               onChanged: _onSearchChanged,
+              onSubmitted: _submitSearch,
               textInputAction: TextInputAction.search,
               autocorrect: false,
               decoration: InputDecoration(
