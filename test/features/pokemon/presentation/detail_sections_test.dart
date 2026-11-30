@@ -158,7 +158,10 @@ void main() {
       expect(find.text('19 %'), findsOneWidget);
       expect(find.text('Total'), findsOneWidget);
       expect(find.text('94'), findsOneWidget);
-      expect(find.bySemanticsLabel('Ataque 49, 19 %'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Ataque 49, 19 % del máximo'),
+        findsOneWidget,
+      );
     },
   );
 

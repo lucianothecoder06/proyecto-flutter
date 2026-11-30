@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/pokemon_type.dart';
 
-/// Nombre en español y color de cada tipo elemental.
+/// Nombre en inglés (el de PokeAPI) y en español, y color de cada tipo.
 ///
 /// Las claves son los ids de PokeAPI (1 = normal … 18 = hada), que no cambian
 /// entre sincronizaciones; por eso los filtros guardan ids y no nombres.
@@ -35,7 +36,29 @@ abstract final class TypeStyle {
   static String spanishName(PokemonType type) =>
       all[type.id]?.$2 ?? _capitalize(type.name);
 
+  /// Nombre en inglés: el de PokeAPI con mayúscula (`fairy` → `Fairy`).
+  static String englishName(PokemonType type) =>
+      _capitalize(all[type.id]?.$1 ?? type.name);
+
+  /// Nombre en el idioma de [l10n] (RF-COM-05); sin él, en español.
+  static String localizedName(PokemonType type, [AppLocalizations? l10n]) =>
+      l10n != null && l10n.isEnglish ? englishName(type) : spanishName(type);
+
+  /// Nombre de un tipo dado solo por su id.
+  static String nameForId(int id, [AppLocalizations? l10n]) =>
+      localizedName(PokemonType(id: id, name: all[id]?.$1 ?? '$id'), l10n);
+
   static Color color(PokemonType type) => all[type.id]?.$3 ?? _fallback;
+
+  /// Negro o blanco, el que más contraste tenga con [background]. Con
+  /// cualquier color de fondo uno de los dos llega a 4,5:1 (RNF-ACC); el
+  /// blanco fijo de antes no pasaba en Eléctrico, Hielo, Volador…
+  static Color onColor(Color background) {
+    final l = background.computeLuminance();
+    return (1.05 / (l + 0.05)) >= ((l + 0.05) / 0.05)
+        ? Colors.white
+        : Colors.black;
+  }
 
   static Color colorForId(int id) => all[id]?.$3 ?? _fallback;
 
@@ -64,9 +87,9 @@ class TypeBadge extends StatelessWidget {
           vertical: dense ? 1 : 3,
         ),
         child: Text(
-          TypeStyle.spanishName(type),
+          TypeStyle.localizedName(type, context.l10n),
           style: TextStyle(
-            color: Colors.white,
+            color: TypeStyle.onColor(color),
             fontSize: dense ? 11 : 13,
             fontWeight: FontWeight.w600,
             height: 1.3,

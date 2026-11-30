@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/app/app.dart';
 import 'package:pokedex/app/bootstrap.dart';
+import 'package:pokedex/core/settings/app_settings.dart';
 import 'package:pokedex/features/pokemon/data/pokemon_providers.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 import 'package:pokedex/features/pokemon/presentation/providers/catalog_provider.dart';
@@ -18,7 +19,14 @@ void main() {
     disposed = false;
     repository = FakePokemonRepository();
     container = createAppContainer(
-      overrides: [pokemonRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        pokemonRepositoryProvider.overrideWithValue(repository),
+        // El entorno de pruebas está en inglés; los textos que se buscan
+        // aquí son los de español.
+        appSettingsStoreProvider.overrideWithValue(
+          InMemoryAppSettingsStore(const AppSettings(language: AppLanguage.es)),
+        ),
+      ],
     );
   });
 

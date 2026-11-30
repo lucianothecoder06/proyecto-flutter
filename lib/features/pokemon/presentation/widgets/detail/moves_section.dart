@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../l10n/l10n.dart';
 import '../../../domain/entities/pokemon_detail.dart';
 import 'detail_labels.dart';
 import 'detail_layout.dart';
@@ -16,14 +17,17 @@ int _methodRank(String method) {
   return index >= 0 ? index : _methodOrder.length;
 }
 
-/// `level-up` → `Nivel`.
-String moveMethodName(String method) => switch (method) {
-  'level-up' => 'Nivel',
-  'machine' => 'MT',
-  'egg' => 'Huevo',
-  'tutor' => 'Tutor',
-  _ => prettyApiName(method),
-};
+/// `level-up` → `Nivel` (o `Level`).
+String moveMethodName(String method, [AppLocalizations? l10n]) {
+  final l = l10n ?? spanishStrings;
+  return switch (method) {
+    'level-up' => l.methodLevel,
+    'machine' => l.methodMachine,
+    'egg' => l.methodEgg,
+    'tutor' => l.methodTutor,
+    _ => prettyApiName(method),
+  };
+}
 
 /// Métodos presentes en [moves], en el orden de [_methodOrder].
 List<String> learnMethodsOf(Iterable<PokemonMove> moves) =>
@@ -100,20 +104,23 @@ class MovesControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DropdownButtonFormField<int>(
           initialValue: selectedVersionGroup,
           isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'Versión del juego',
-            border: OutlineInputBorder(),
-            isDense: true,
+          decoration: InputDecoration(
+            labelText: l10n.gameVersion,
+            border: const OutlineInputBorder(),
           ),
           items: [
             for (final (id, name) in versionGroups)
-              DropdownMenuItem(value: id, child: Text(versionGroupName(name))),
+              DropdownMenuItem(
+                value: id,
+                child: Text(versionGroupName(name, l10n)),
+              ),
           ],
           onChanged: (id) {
             if (id != null) onVersionGroupChanged(id);
@@ -125,34 +132,41 @@ class MovesControls extends StatelessWidget {
           runSpacing: 6,
           children: [
             ChoiceChip(
-              label: const Text('Todos'),
+              label: Text(l10n.allMethods),
               selected: selectedMethod == null,
               onSelected: (_) => onMethodChanged(null),
             ),
             for (final m in methods)
               ChoiceChip(
-                label: Text(moveMethodName(m)),
+                label: Text(moveMethodName(m, l10n)),
                 selected: selectedMethod == m,
                 onSelected: (_) => onMethodChanged(m),
               ),
           ],
         ),
         const SizedBox(height: 12),
-        Row(
+        // Con letra grande el contador y el orden no caben en una fila: el
+        // orden baja a la siguiente en vez de desbordar.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Expanded(
-              child: Text(
-                count == 1 ? '1 movimiento' : '$count movimientos',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.outline,
-                ),
+            Text(
+              l10n.movesCount(count),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             SegmentedButton<MoveSort>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: MoveSort.level, label: Text('Nivel')),
-                ButtonSegment(value: MoveSort.name, label: Text('Nombre')),
+              segments: [
+                ButtonSegment(
+                  value: MoveSort.level,
+                  label: Text(l10n.methodLevel),
+                ),
+                ButtonSegment(value: MoveSort.name, label: Text(l10n.sortName)),
               ],
               selected: {sort},
               onSelectionChanged: (s) => onSortChanged(s.single),
@@ -174,9 +188,10 @@ class MoveTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final method = move.learnMethod == 'level-up'
-        ? 'Nv. ${move.level}'
-        : moveMethodName(move.learnMethod);
+        ? l10n.evoLevel(move.level)
+        : moveMethodName(move.learnMethod, l10n);
     return ListTile(
       dense: true,
       visualDensity: VisualDensity.compact,
@@ -187,7 +202,7 @@ class MoveTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.outline,
+            color: theme.colorScheme.onSurfaceVariant,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),

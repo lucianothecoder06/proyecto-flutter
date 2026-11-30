@@ -1,0 +1,444 @@
+{
+  "@@locale": "es",
+  "appTitle": "Pokédex",
+  "retry": "Reintentar",
+  "favorites": "Favoritos",
+  "trivia": "Trivia",
+  "settings": "Ajustes",
+  "done": "Listo",
+  "failureNetwork": "Revisa tu conexión a internet.",
+  "failureServer": "PokeAPI no responde ahora mismo.",
+  "failureParsing": "Llegaron datos con un formato inesperado.",
+  "failureStorage": "No se pudo acceder a la base de datos del teléfono.",
+  "failureNotFound": "No se encontró lo que buscabas.",
+  "failureUnexpected": "Ocurrió un error inesperado.",
+  "catalogDownloading": "Descargando el catálogo…",
+  "catalogEmptyTitle": "Aún no hay Pokémon",
+  "catalogEmptyMessage": "PokeAPI no devolvió ningún Pokémon.",
+  "catalogErrorTitle": "No se pudo cargar el catálogo",
+  "catalogIncomplete": "Catálogo incompleto.",
+  "catalogUpdateFailed": "No se pudo actualizar el catálogo.",
+  "noResultsTitle": "Sin resultados",
+  "noResultsPartial": "Ningún Pokémon guardado coincide. El catálogo aún se está descargando, así que puede aparecer más tarde.",
+  "noResults": "Ningún Pokémon coincide con la búsqueda y los filtros.",
+  "clearFilters": "Limpiar filtros",
+  "partialMissingFiltering": "Faltan {count} Pokémon por descargar: puede que falten resultados.",
+  "@partialMissingFiltering": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "partialMissingSorting": "Faltan {count} Pokémon por descargar: el orden solo incluye los ya guardados.",
+  "@partialMissingSorting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "partialDownloadingFiltering": "El catálogo aún se está descargando: puede que falten resultados.",
+  "partialDownloadingSorting": "El catálogo aún se está descargando: el orden solo incluye los ya guardados.",
+  "searchHint": "Buscar por nombre",
+  "clearSearch": "Borrar búsqueda",
+  "filterType": "Tipo",
+  "filterGeneration": "Generación",
+  "generationShort": "Gen {label}",
+  "@generationShort": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "sortNumber": "Número",
+  "sortName": "Nombre",
+  "sortTotal": "Total base",
+  "clear": "Limpiar",
+  "typeSheetHelp": "Elige hasta dos: se muestran los Pokémon que tienen todos los tipos elegidos.",
+  "removeTypeFilter": "Quitar filtro de tipo",
+  "allGenerations": "Todas",
+  "sortBy": "Ordenar por",
+  "sortByDex": "Número de Pokédex",
+  "sortByTotal": "Total de estadísticas base",
+  "ascending": "Ascendente",
+  "descending": "Descendente",
+  "addNamedToFavorites": "Agregar {name} a favoritos",
+  "@addNamedToFavorites": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeNamedFromFavorites": "Quitar {name} de favoritos",
+  "@removeNamedFromFavorites": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addedToFavorites": "{name} agregado a favoritos",
+  "@addedToFavorites": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removedFromFavorites": "{name} quitado de favoritos",
+  "@removedFromFavorites": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addToFavorites": "Agregar a favoritos",
+  "removeFromFavorites": "Quitar de favoritos",
+  "tileSemantics": "{name}, número {number}, tipo {types}",
+  "@tileSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "types": {
+        "type": "String"
+      }
+    }
+  },
+  "typesJoiner": " y ",
+  "@typesJoiner": {
+    "description": "Une dos tipos al leerlos en voz alta."
+  },
+  "favoritesEmptyTitle": "Aún no tienes favoritos",
+  "favoritesEmptyMessage": "Toca la estrella de un Pokémon en el catálogo o en su ficha para guardarlo aquí.",
+  "detailDownloading": "Descargando la ficha…",
+  "detailDownloadingFull": "Descargando la ficha completa…",
+  "pokemonNotFound": "Ese Pokémon no existe.",
+  "detailErrorTitle": "No se pudo cargar la ficha",
+  "detailOffline": "Estás sin conexión: la ficha completa se descargará cuando vuelva la red. Mientras, ves los datos guardados del catálogo.",
+  "detailDownloadFailed": "No se pudo descargar la ficha completa. {reason}",
+  "@detailDownloadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionData": "Datos",
+  "height": "Altura",
+  "weight": "Peso",
+  "eggGroups": "Grupos huevo",
+  "sectionStats": "Estadísticas base",
+  "sectionDamage": "Daño recibido",
+  "sectionAbilities": "Habilidades",
+  "sectionEvolution": "Evolución",
+  "noEvolution": "No evoluciona",
+  "sectionVarieties": "Variantes",
+  "sectionForms": "Formas",
+  "sectionRegionsGames": "Regiones y juegos",
+  "sectionMoves": "Movimientos",
+  "noMovesForFilter": "Sin movimientos con este filtro.",
+  "noWeaknesses": "Sin debilidades ni resistencias.",
+  "damageGroupSemantics": "Daño {multiplier}: {types}",
+  "@damageGroupSemantics": {
+    "placeholders": {
+      "multiplier": {
+        "type": "String"
+      },
+      "types": {
+        "type": "String"
+      }
+    }
+  },
+  "evoLevelUp": "Subir nivel",
+  "evoLevel": "Nv. {level}",
+  "@evoLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "evoUseItem": "Usar objeto",
+  "evoTrade": "Intercambio",
+  "evoHolding": "con {item}",
+  "@evoHolding": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "evoKnowing": "sabiendo {move}",
+  "@evoKnowing": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "evoMoveType": "mov. tipo {type}",
+  "@evoMoveType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "evoLocation": "en un lugar concreto",
+  "evoFriendship": "amistad",
+  "evoAffection": "afecto",
+  "evoBeauty": "belleza",
+  "evoDay": "de día",
+  "evoNight": "de noche",
+  "evoFemale": "hembra",
+  "evoMale": "macho",
+  "evoRain": "con lluvia",
+  "evoUpsideDown": "consola boca abajo",
+  "evoAtkGreater": "Atq > Def",
+  "evoAtkLess": "Atq < Def",
+  "evoAtkEqual": "Atq = Def",
+  "evoOr": " o ",
+  "evolutionOpen": "Abrir la ficha de {name}",
+  "@evolutionOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "currentPokemon": "{name}, el que estás viendo",
+  "@currentPokemon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statHp": "PS",
+  "statAttack": "Ataque",
+  "statDefense": "Defensa",
+  "statSpAttack": "At. Esp.",
+  "statSpDefense": "Def. Esp.",
+  "statSpeed": "Velocidad",
+  "statTotal": "Total",
+  "statTotalSemantics": "Total base {total}",
+  "@statTotalSemantics": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "percent": "{value} %",
+  "@percent": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "statSemantics": "{label} {value}, {percent} % del máximo",
+  "@statSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "abilityHidden": "Oculta",
+  "abilityNoDescription": "Sin descripción disponible.",
+  "descriptionInEnglish": "Descripción en inglés",
+  "descriptionInSpanish": "Descripción en español",
+  "gameVersion": "Versión del juego",
+  "allMethods": "Todos",
+  "methodLevel": "Nivel",
+  "methodMachine": "MT",
+  "methodEgg": "Huevo",
+  "methodTutor": "Tutor",
+  "movesCount": "{count, plural, =1{1 movimiento} other{{count} movimientos}}",
+  "@movesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "share": "Compartir",
+  "shareBaseTotal": "Total base: {total}",
+  "@shareBaseTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shareRegion": "Región: {region}",
+  "@shareRegion": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "generationLong": "Generación {label}",
+  "@generationLong": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "debutedIn": "Debutó en {region} · Generación {label}",
+  "@debutedIn": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "noGames": "Sin juegos registrados.",
+  "imageOf": "Imagen de {name}",
+  "@imageOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shinyImageOf": "Imagen shiny de {name}",
+  "@shinyImageOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "showNormal": "Ver normal",
+  "showShiny": "Ver shiny",
+  "noImage": "Sin imagen",
+  "pokemonCard": "Pokémon Card",
+  "cardShareImage": "Compartir imagen",
+  "cardCreating": "Creando la imagen…",
+  "cardShareFailed": "No se pudo crear la imagen.",
+  "cardShareText": "{name} en mi Pokédex",
+  "@cardShareText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardSemantics": "Pokémon Card de {name}, {number}, tipo {types}. Total base {total}.",
+  "@cardSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      },
+      "types": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cardFooter": "Pokédex · datos de PokeAPI",
+  "cardHelp": "Así se verá la imagen que compartes.",
+  "statusChecking": "Comprobando conexión…",
+  "statusSyncing": "Sincronizando",
+  "statusOnline": "En línea",
+  "statusOffline": "Sin conexión",
+  "statusServiceUnavailable": "Servicio no disponible",
+  "statusDownloadingCatalog": "Descargando el catálogo de PokeAPI",
+  "statusDownloadingProgress": "Descargando de PokeAPI · {saved} de {total} guardados",
+  "@statusDownloadingProgress": {
+    "placeholders": {
+      "saved": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "statusApiDown": "PokeAPI no responde",
+  "statusNoSavedData": "Sin datos guardados todavía",
+  "statusNotDownloaded": "El catálogo aún no se ha descargado",
+  "statusPhoneData": "Datos del teléfono · {validity}",
+  "@statusPhoneData": {
+    "placeholders": {
+      "validity": {
+        "type": "String"
+      }
+    }
+  },
+  "statusUpdated": "actualizados {when}",
+  "@statusUpdated": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "statusIncompleteCatalog": "catálogo incompleto",
+  "timeJustNow": "hace un momento",
+  "timeMinutesAgo": "hace {minutes} min",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "hace {hours} h",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeYesterday": "ayer",
+  "timeDaysAgo": "hace {days} días",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "checkConnectionNow": "Comprobar conexión ahora",
+  "settingsAppearance": "Apariencia",
+  "settingsTheme": "Tema",
+  "themeSystem": "Sistema",
+  "themeLight": "Claro",
+  "themeDark": "Oscuro",
+  "settingsLanguage": "Idioma",
+  "languageSystem": "Sistema",
+  "languageSpanish": "Español",
+  "languageEnglish": "English",
+  "settingsSystemHelp": "«Sistema» sigue la configuración del teléfono.",
+  "settingsDebug": "Depuración",
+  "simulateOutage": "Simular API caída",
+  "simulateOutageHelp": "Hace que toda petición a PokeAPI falle, sin tocar la red. El indicador pasa a «Servicio no disponible»."
+}

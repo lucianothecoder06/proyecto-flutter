@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:ui' show Rect;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -8,4 +11,33 @@ import 'package:share_plus/share_plus.dart';
 final shareTextProvider = Provider<Future<void> Function(String text)>(
   (ref) =>
       (text) => SharePlus.instance.share(ShareParams(text: text)),
+);
+
+/// Lo que se manda a la hoja de compartir con la Pokémon Card (RF-COM-01).
+typedef SharedImage = ({
+  Uint8List png,
+  String fileName,
+  String text,
+  Rect? origin,
+});
+
+/// Abre la hoja de compartir con una imagen PNG (RF-COM-01). `share_plus`
+/// la guarda en un archivo temporal; [SharedImage.origin] es el botón que
+/// la abrió, que el iPad necesita para colocar la hoja.
+final shareImageProvider = Provider<Future<void> Function(SharedImage image)>(
+  (ref) =>
+      (image) => SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              image.png,
+              mimeType: 'image/png',
+              name: image.fileName,
+            ),
+          ],
+          fileNameOverrides: [image.fileName],
+          text: image.text,
+          sharePositionOrigin: image.origin,
+        ),
+      ),
 );

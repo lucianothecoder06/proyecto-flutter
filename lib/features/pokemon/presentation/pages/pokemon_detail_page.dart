@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_detail.dart';
 import '../../domain/entities/pokemon_type.dart';
@@ -18,6 +19,7 @@ import '../widgets/detail/detail_header.dart';
 import '../widgets/detail/detail_labels.dart';
 import '../widgets/detail/detail_layout.dart';
 import '../widgets/detail/moves_section.dart';
+import '../widgets/detail/pokemon_card.dart';
 import '../widgets/detail/stats_view.dart';
 import '../widgets/pokemon_sprite.dart';
 import '../widgets/type_style.dart';
@@ -55,6 +57,7 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
     final download = ref.watch(pokemonDetailDownloadProvider(pokemonId));
     final loaded = detail.value;
     final name = loaded?.pokemon.name;
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
@@ -63,6 +66,8 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
           const DataStatusIcon(),
           // RF-DET-10: compartir y favorito, en cuanto hay datos del Pokémon.
           if (loaded != null) ...[
+            // RF-COM-01: la ficha como imagen para compartir.
+            PokemonCardButton(detail: loaded),
             ShareDetailButton(detail: loaded),
             AnimatedFavoriteButton(
               pokemonId: pokemonId,
@@ -90,7 +95,7 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
           onRetry: () => ref.invalidate(pokemonDetailProvider(pokemonId)),
         ),
         // `null`: el Pokémon aún no está en la base; llega con la descarga.
-        _ => const _Loading(message: 'Descargando la ficha…'),
+        _ => _Loading(message: l10n.detailDownloading),
       },
     );
   }
@@ -103,7 +108,7 @@ class PokemonNotFoundPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(),
-    body: const Center(child: Text('Ese Pokémon no existe.')),
+    body: Center(child: Text(context.l10n.pokemonNotFound)),
   );
 }
 
@@ -134,29 +139,36 @@ class _DetailError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: theme.colorScheme.outline,
+            ExcludeSemantics(
+              child: Icon(
+                Icons.error_outline,
+                size: 64,
+                color: theme.colorScheme.outline,
+              ),
             ),
             const SizedBox(height: 16),
-            Text(
-              'No se pudo cargar la ficha',
-              style: theme.textTheme.titleMedium,
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.detailErrorTitle,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(height: 8),
-            Text(failureMessage(error), textAlign: TextAlign.center),
+            Text(failureMessage(error, l10n), textAlign: TextAlign.center),
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: Text(l10n.retry),
             ),
           ],
         ),
@@ -176,10 +188,10 @@ class _DownloadFailed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final message = error is NetworkFailure
-        ? 'Estás sin conexión: la ficha completa se descargará cuando vuelva '
-              'la red. Mientras, ves los datos guardados del catálogo.'
-        : 'No se pudo descargar la ficha completa. ${failureMessage(error)}';
+        ? l10n.detailOffline
+        : l10n.detailDownloadFailed(failureMessage(error, l10n));
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Material(
@@ -187,13 +199,10 @@ class _DownloadFailed extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-          child: Row(
-            children: [
-              Icon(Icons.cloud_off, color: colors.onSurfaceVariant),
-              const SizedBox(width: 12),
-              Expanded(child: Text(message)),
-              TextButton(onPressed: onRetry, child: const Text('Reintentar')),
-            ],
+          child: NoticeWithAction(
+            icon: Icons.cloud_off,
+            text: message,
+            action: TextButton(onPressed: onRetry, child: Text(l10n.retry)),
           ),
         ),
       ),
@@ -241,6 +250,7 @@ class _DetailViewState extends State<_DetailView> {
     final d = widget.detail;
     final p = d.pokemon;
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final accent = p.types.isEmpty
         ? theme.colorScheme.primary
         : TypeStyle.color(p.primaryType);
@@ -290,15 +300,15 @@ class _DetailViewState extends State<_DetailView> {
             ),
           )
         else if (!d.isDownloaded)
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  LinearProgressIndicator(),
-                  SizedBox(height: 8),
-                  Text('Descargando la ficha completa…'),
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 8),
+                  Text(l10n.detailDownloadingFull),
                 ],
               ),
             ),
@@ -306,21 +316,27 @@ class _DetailViewState extends State<_DetailView> {
         if (d.isDownloaded) ...[
           // RF-DET-07: peso, altura y grupos huevo.
           _section(
-            'Datos',
+            l10n.sectionData,
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
-                    _Fact(label: 'Altura', value: _meters(d.heightMeters)),
-                    _Fact(label: 'Peso', value: _kilograms(d.weightKilograms)),
+                    _Fact(
+                      label: l10n.height,
+                      value: formatMeasure(d.heightMeters, 'm', l10n),
+                    ),
+                    _Fact(
+                      label: l10n.weight,
+                      value: formatMeasure(d.weightKilograms, 'kg', l10n),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Grupos huevo',
+                  l10n.eggGroups,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.outline,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -332,35 +348,35 @@ class _DetailViewState extends State<_DetailView> {
                     runSpacing: 6,
                     children: [
                       for (final g in d.eggGroups)
-                        Chip(label: Text(eggGroupName(g.name))),
+                        Chip(label: Text(eggGroupName(g.name, l10n))),
                     ],
                   ),
               ],
             ),
           ),
           if (d.stats.isNotEmpty)
-            _section('Estadísticas base', StatsView(stats: d.stats)),
+            _section(l10n.sectionStats, StatsView(stats: d.stats)),
           if (p.types.isNotEmpty)
-            _section('Daño recibido', _DamageTakenView(types: p.types)),
+            _section(l10n.sectionDamage, _DamageTakenView(types: p.types)),
           if (d.abilities.isNotEmpty)
             _section(
-              'Habilidades',
+              l10n.sectionAbilities,
               Column(
                 children: [
                   for (final a in d.abilities) AbilityTile(ability: a),
                 ],
               ),
             ),
-          _section('Evolución', switch (d.evolutionChain) {
+          _section(l10n.sectionEvolution, switch (d.evolutionChain) {
             final chain? when !chain.isSingleStage => _EvolutionView(
               chain: chain,
               currentSpeciesId: p.dexNumber,
             ),
-            _ => Text('No evoluciona', style: theme.textTheme.bodyMedium),
+            _ => Text(l10n.noEvolution, style: theme.textTheme.bodyMedium),
           }),
           if (d.varieties.length > 1)
             _section(
-              'Variantes',
+              l10n.sectionVarieties,
               _Varieties(
                 varieties: d.varieties,
                 currentId: p.id,
@@ -371,7 +387,7 @@ class _DetailViewState extends State<_DetailView> {
           // sprite ni movimientos propios en los datos, así que solo se listan.
           if (d.forms.length > 1)
             _section(
-              'Formas',
+              l10n.sectionForms,
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
@@ -381,10 +397,10 @@ class _DetailViewState extends State<_DetailView> {
                 ],
               ),
             ),
-          _section('Regiones y juegos', RegionsAndGamesView(detail: d)),
+          _section(l10n.sectionRegionsGames, RegionsAndGamesView(detail: d)),
           if (versionIds.isNotEmpty) ...[
             _section(
-              'Movimientos',
+              l10n.sectionMoves,
               MovesControls(
                 versionGroups: [
                   for (final id in versionIds.reversed) (id, versions[id]!),
@@ -401,10 +417,10 @@ class _DetailViewState extends State<_DetailView> {
               ),
             ),
             if (moves.isEmpty)
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Sin movimientos con este filtro.'),
+                  padding: const EdgeInsets.all(16),
+                  child: Text(l10n.noMovesForFilter),
                 ),
               )
             else
@@ -428,59 +444,24 @@ class _DetailViewState extends State<_DetailView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          // Encabezado para el lector de pantalla: se salta de sección en
+          // sección (RNF-ACC).
+          Semantics(
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          ),
           const SizedBox(height: 12),
           child,
         ],
       ),
     ),
   );
-
-  static String _meters(double? v) =>
-      v == null ? '—' : '${v.toStringAsFixed(1).replaceAll('.', ',')} m';
-
-  static String _kilograms(double? v) =>
-      v == null ? '—' : '${v.toStringAsFixed(1).replaceAll('.', ',')} kg';
 }
 
-/// Objetos de evolución más comunes en español; el resto queda con el nombre
-/// de PokeAPI.
-const _itemNames = {
-  'fire-stone': 'Piedra Fuego',
-  'water-stone': 'Piedra Agua',
-  'thunder-stone': 'Piedra Trueno',
-  'leaf-stone': 'Piedra Hoja',
-  'moon-stone': 'Piedra Lunar',
-  'sun-stone': 'Piedra Solar',
-  'shiny-stone': 'Piedra Día',
-  'dusk-stone': 'Piedra Noche',
-  'dawn-stone': 'Piedra Alba',
-  'ice-stone': 'Piedra Hielo',
-  'oval-stone': 'Piedra Oval',
-  'kings-rock': 'Roca del Rey',
-  'metal-coat': 'Revestimiento Metálico',
-  'dragon-scale': 'Escama Dragón',
-  'up-grade': 'Mejora',
-  'dubious-disc': 'Disco Extraño',
-  'protector': 'Protector',
-  'electirizer': 'Electrizador',
-  'magmarizer': 'Magmatizador',
-  'reaper-cloth': 'Tela Terrible',
-  'razor-claw': 'Garra Afilada',
-  'razor-fang': 'Colmillo Agudo',
-  'prism-scale': 'Escama Bella',
-  'deep-sea-tooth': 'Diente Marino',
-  'deep-sea-scale': 'Escama Marina',
-  'sachet': 'Saquito Fragante',
-  'whipped-dream': 'Dulce de Nata',
-};
-
-String _itemName(String apiName) => _itemNames[apiName] ?? _pretty(apiName);
-
-/// Nombre en español de un tipo dado por su nombre en PokeAPI (`fairy`).
-String _typeName(String apiName) {
-  for (final (name, spanish, _) in TypeStyle.all.values) {
-    if (name == apiName) return spanish;
+/// Nombre de un tipo dado por su nombre en PokeAPI (`fairy`).
+String _typeName(String apiName, AppLocalizations l10n) {
+  for (final MapEntry(key: id, value: (name, _, _)) in TypeStyle.all.entries) {
+    if (name == apiName) return TypeStyle.nameForId(id, l10n);
   }
   return _pretty(apiName);
 }
@@ -514,7 +495,7 @@ class _Fact extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.outline,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -576,14 +557,16 @@ class _EvolutionCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     // El Pokémon por defecto de una especie suele tener su mismo id.
     final pokemon = ref.watch(pokemonByIdProvider(species.speciesId)).value;
     // Sin repetir: Leafeon o Glaceon traen una condición por cada lugar
     // donde evolucionan, y todas quedan en «en un lugar concreto».
     final conditions = species.conditions
-        .map(_conditionText)
+        .map((c) => _conditionText(c, l10n))
         .toSet()
-        .join(' o ');
+        .join(l10n.evoOr);
+    final name = displayPokemonName(species.name);
 
     return SizedBox(
       width: scaledWidth(MediaQuery.textScalerOf(context), 104),
@@ -597,26 +580,36 @@ class _EvolutionCard extends ConsumerWidget {
           onTap: isCurrent
               ? null
               : () => context.push(PokemonRoutes.detail(species.speciesId)),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              children: [
-                PokemonSprite(url: pokemon?.spriteUrl, size: 56),
-                Text(
-                  displayPokemonName(species.name),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge,
-                ),
-                if (conditions.isNotEmpty)
+          child: Semantics(
+            // Una sola etiqueta para la tarjeta: nombre, condición y qué
+            // pasa al tocarla (RNF-ACC).
+            label: [
+              if (isCurrent) l10n.currentPokemon(name) else name,
+              if (conditions.isNotEmpty) conditions,
+            ].join('. '),
+            hint: isCurrent ? null : l10n.evolutionOpen(name),
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                children: [
+                  PokemonSprite(url: pokemon?.spriteUrl, size: 56),
                   Text(
-                    conditions,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge,
                   ),
-              ],
+                  if (conditions.isNotEmpty)
+                    Text(
+                      conditions,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -624,33 +617,35 @@ class _EvolutionCard extends ConsumerWidget {
     );
   }
 
-  static String _conditionText(EvolutionCondition c) {
+  static String _conditionText(EvolutionCondition c, AppLocalizations l) {
     final parts = <String>[
       switch (c.trigger) {
-        'level-up' => c.minLevel == null ? 'Subir nivel' : 'Nv. ${c.minLevel}',
-        'use-item' => c.item == null ? 'Usar objeto' : _itemName(c.item!),
-        'trade' => 'Intercambio',
+        'level-up' =>
+          c.minLevel == null ? l.evoLevelUp : l.evoLevel(c.minLevel!),
+        'use-item' => c.item == null ? l.evoUseItem : itemName(c.item!, l),
+        'trade' => l.evoTrade,
         _ => _pretty(c.trigger),
       },
-      if (c.trigger == 'level-up' && c.item != null) _itemName(c.item!),
-      if (c.heldItem != null) 'con ${_itemName(c.heldItem!)}',
-      if (c.knownMove != null) 'sabiendo ${_pretty(c.knownMove!)}',
-      if (c.knownMoveType != null) 'mov. tipo ${_typeName(c.knownMoveType!)}',
+      if (c.trigger == 'level-up' && c.item != null) itemName(c.item!, l),
+      if (c.heldItem != null) l.evoHolding(itemName(c.heldItem!, l)),
+      if (c.knownMove != null) l.evoKnowing(_pretty(c.knownMove!)),
+      if (c.knownMoveType != null)
+        l.evoMoveType(_typeName(c.knownMoveType!, l)),
       // PokeAPI da cada lugar por separado y en inglés («Eterna forest»,
       // «Pinwheel forest»…); listados, la tarjeta se volvía larguísima.
-      if (c.location != null) 'en un lugar concreto',
-      if (c.minHappiness != null) 'amistad',
-      if (c.minAffection != null) 'afecto',
-      if (c.minBeauty != null) 'belleza',
-      if (c.timeOfDay == 'day') 'de día',
-      if (c.timeOfDay == 'night') 'de noche',
-      if (c.genderId == 1) 'hembra',
-      if (c.genderId == 2) 'macho',
-      if (c.needsOverworldRain) 'con lluvia',
-      if (c.turnUpsideDown) 'consola boca abajo',
-      if (c.relativePhysicalStats == 1) 'Atq > Def',
-      if (c.relativePhysicalStats == -1) 'Atq < Def',
-      if (c.relativePhysicalStats == 0) 'Atq = Def',
+      if (c.location != null) l.evoLocation,
+      if (c.minHappiness != null) l.evoFriendship,
+      if (c.minAffection != null) l.evoAffection,
+      if (c.minBeauty != null) l.evoBeauty,
+      if (c.timeOfDay == 'day') l.evoDay,
+      if (c.timeOfDay == 'night') l.evoNight,
+      if (c.genderId == 1) l.evoFemale,
+      if (c.genderId == 2) l.evoMale,
+      if (c.needsOverworldRain) l.evoRain,
+      if (c.turnUpsideDown) l.evoUpsideDown,
+      if (c.relativePhysicalStats == 1) l.evoAtkGreater,
+      if (c.relativePhysicalStats == -1) l.evoAtkLess,
+      if (c.relativePhysicalStats == 0) l.evoAtkEqual,
     ];
     return parts.join(' · ');
   }
@@ -741,46 +736,53 @@ class _DamageTakenView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final groups = TypeChart.damageTaken([for (final t in types) t.id]);
     if (groups.isEmpty) {
-      return Text(
-        'Sin debilidades ni resistencias.',
-        style: theme.textTheme.bodyMedium,
-      );
+      return Text(l10n.noWeaknesses, style: theme.textTheme.bodyMedium);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final entry in groups.entries)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 56,
-                  child: Text(
-                    _label(entry.key),
-                    style: theme.textTheme.titleSmall,
+          Semantics(
+            // «Daño ×2: Fuego, Volador»: una fila, una lectura (RNF-ACC).
+            label: l10n.damageGroupSemantics(
+              _label(entry.key),
+              [for (final id in entry.value) TypeStyle.nameForId(id, l10n)]
+                  .join(', '),
+            ),
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: scaledWidth(MediaQuery.textScalerOf(context), 56),
+                    child: Text(
+                      _label(entry.key),
+                      style: theme.textTheme.titleSmall,
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final id in entry.value)
-                        TypeBadge(
-                          type: PokemonType(
-                            id: id,
-                            name: TypeStyle.all[id]!.$1,
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final id in entry.value)
+                          TypeBadge(
+                            type: PokemonType(
+                              id: id,
+                              name: TypeStyle.all[id]!.$1,
+                            ),
+                            dense: true,
                           ),
-                          dense: true,
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
       ],

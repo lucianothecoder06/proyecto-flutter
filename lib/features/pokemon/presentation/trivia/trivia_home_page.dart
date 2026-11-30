@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/trivia.dart';
 import '../pokemon_routes.dart';
 import '../widgets/data_status_indicator.dart';
@@ -11,11 +12,30 @@ import 'trivia_strings.dart';
 /// Inicio de la trivia: idioma, reglas, «Jugar» y acceso al ranking
 /// (RF-TRV-01 · RF-TRV-06). «Jugar» solo se habilita con datos locales
 /// suficientes (RF-TRV-05).
-class TriviaHomePage extends ConsumerWidget {
+class TriviaHomePage extends ConsumerStatefulWidget {
   const TriviaHomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TriviaHomePage> createState() => _TriviaHomePageState();
+}
+
+class _TriviaHomePageState extends ConsumerState<TriviaHomePage> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Tras el cuadro: un provider no se cambia mientras se construye.
+    final appLanguage = context.l10n.isEnglish
+        ? TriviaLanguage.en
+        : TriviaLanguage.es;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(triviaLanguageProvider.notifier).followApp(appLanguage);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final language = ref.watch(triviaLanguageProvider);
     final strings = TriviaStrings(language);
     final ready = ref.watch(triviaReadyProvider);
@@ -30,16 +50,21 @@ class TriviaHomePage extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Icon(
-              Icons.catching_pokemon,
-              size: 72,
-              color: theme.colorScheme.primary,
+            ExcludeSemantics(
+              child: Icon(
+                Icons.catching_pokemon,
+                size: 72,
+                color: theme.colorScheme.primary,
+              ),
             ),
             const SizedBox(height: 16),
-            Text(
-              strings.title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall,
+            Semantics(
+              header: true,
+              child: Text(
+                strings.title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall,
+              ),
             ),
             const SizedBox(height: 12),
             Text(

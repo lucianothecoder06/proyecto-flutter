@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../pokemon_routes.dart';
 import '../providers/favorites_provider.dart';
 import '../widgets/catalog_states.dart';
@@ -21,10 +22,11 @@ class FavoritesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final favorites = ref.watch(favoritesProvider);
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Favoritos'),
+        title: Text(l10n.favorites),
         actions: const [DataStatusIcon()],
       ),
       body: switch (favorites) {
@@ -50,12 +52,12 @@ class FavoritesPage extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(failureMessage(error), textAlign: TextAlign.center),
+                Text(failureMessage(error, l10n), textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: () => ref.invalidate(favoritesProvider),
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Reintentar'),
+                  label: Text(l10n.retry),
                 ),
               ],
             ),
@@ -73,22 +75,32 @@ class _EmptyFavorites extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.star_outline_rounded,
-              size: 64,
-              color: theme.colorScheme.outline,
+            ExcludeSemantics(
+              child: Icon(
+                Icons.star_outline_rounded,
+                size: 64,
+                color: theme.colorScheme.outline,
+              ),
             ),
             const SizedBox(height: 16),
-            Text('Aún no tienes favoritos', style: theme.textTheme.titleMedium),
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.favoritesEmptyTitle,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+            ),
             const SizedBox(height: 8),
             Text(
-              'Toca la estrella de un Pokémon en el catálogo o en su ficha para guardarlo aquí.',
+              l10n.favoritesEmptyMessage,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium,
             ),

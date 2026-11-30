@@ -13,6 +13,8 @@ App de Flutter que muestra el catálogo completo de Pokémon desde la API GraphQ
 | Imágenes con caché en disco | `cached_network_image`, `flutter_cache_manager` |
 | Filtros y orden guardados | `shared_preferences` |
 | Detectar red | `connectivity_plus` |
+| Compartir texto e imagen | `share_plus` |
+| Español e inglés | `flutter_localizations` + `intl`, con archivos ARB |
 
 ## Arquitectura
 
@@ -93,6 +95,8 @@ Todas las rutas viven dentro de un `ShellRoute`:
 | `/` | Catálogo con búsqueda, filtros por tipo y generación, y orden |
 | `/favoritos` | Favoritos en el orden en que se agregaron |
 | `/pokemon/:id` | Ficha: datos, stats, habilidades, evolución, variantes y movimientos |
+| `/trivia` | Trivia: inicio, partida (`/trivia/jugar`) y ranking (`/trivia/ranking`) |
+| `/ajustes` | Tema, idioma y «Simular API caída» |
 
 El catálogo cubre los estados **cargando**, **vacío** y **error con «Reintentar»**. Si la descarga falla pero ya hay datos guardados, se sigue mostrando la lista con un aviso encima, en lugar de tapar la pantalla.
 
@@ -173,10 +177,49 @@ El estado espera **1,5 s de antirrebote** antes de cambiar, para no parpadear, y
 
 Sin red, «Sin conexión» y «Servicio no disponible» ganan a «Sincronizando»: la descarga solo está esperando entre reintentos. Para que «Sincronizando» no parpadee, solo aparece si la descarga dura más de 0,5 s y, una vez visible, se queda al menos 1 s. Los cambios de ícono y color son un fundido de 250 ms. Si la descarga falló por la red, al volver a «En línea» se retoma sola desde donde quedó.
 
+## Pokémon Card, animaciones, accesibilidad e idiomas
+
+### Pokémon Card (RF-COM-01)
+
+El botón con forma de carta de la AppBar de la ficha abre una vista previa de la **Pokémon Card**: nombre, número, tipos, imagen oficial, estadísticas base, total, altura, peso y región, con el color del tipo principal. «Compartir imagen» pinta esa misma tarjeta a 3× (un PNG de 960 × 1344 px) y la manda a la hoja de compartir del sistema. Así, lo que se ve es exactamente lo que se comparte. La tarjeta tiene tamaño y colores propios, así que sale igual con tema claro u oscuro y con cualquier tamaño de letra. El botón «Compartir» de al lado sigue mandando la ficha como texto.
+
+### Animación Hero y microinteracciones (RF-COM-02 · RF-COM-03)
+
+- **Hero**: al tocar un Pokémon en el catálogo o en favoritos, su sprite vuela hasta la imagen grande de la cabecera de la ficha, y vuelve al regresar.
+- **Estrella de favorito**: al marcarla da un salto corto y cambia con un fundido, tanto en la lista como en la ficha. El salto sale cuando la base confirma el cambio, así que si falla guardar no finge haberse marcado. Al marcar o quitar, el teléfono da un toque háptico corto.
+- **Estadísticas**: las barras se llenan desde cero al abrir la ficha.
+- **Pokémon Card**: aparece con un zoom corto.
+- **Indicador**: cambia de estado con un fundido (IND-07).
+
+Si el teléfono tiene activado «Reducir movimiento» (iOS) o «Quitar animaciones» (Android), todas estas animaciones pasan a durar cero.
+
+### Accesibilidad (RF-COM-04 · RNF-ACC)
+
+| Criterio | Cómo se cumple |
+|---|---|
+| **Semantics** | Cada fila del catálogo se lee de una vez («Bulbasaur, número 1, tipo Planta y Veneno») y la estrella queda como botón aparte, con su propia etiqueta. Los títulos de sección son encabezados, así el lector de pantalla puede saltar entre ellos. Las estadísticas, el daño recibido, las evoluciones y la Pokémon Card tienen una sola etiqueta cada una. Los iconos decorativos se excluyen y el indicador es una región viva. |
+| **Contraste 4,5:1** | Los pares de color de Material 3 ya lo cumplen. Los textos secundarios pasaron de `outline` a `onSurfaceVariant`. El texto de cada tipo elige negro o blanco según su color: con el blanco fijo de antes, Eléctrico, Hielo o Volador no llegaban. La estrella llena usa un ámbar oscuro en tema claro, porque los iconos piden 3:1. |
+| **Objetivos de 48 dp** | Todo lo tocable usa `MaterialTapTargetSize.padded`. El selector de versión de los movimientos dejó de ser compacto. |
+| **Texto al 200 %** | Los anchos fijos crecen con la letra. Los avisos con botón pasan el botón debajo del texto, los controles de movimientos bajan a otra fila, Ajustes cambia los botones segmentados por una lista, y los estados vacíos o de error se desplazan. |
+
+`test/accessibility_test.dart` lo comprueba con las guías de Flutter (`textContrastGuideline`, `androidTapTargetGuideline`, `iOSTapTargetGuideline` y `labeledTapTargetGuideline`). Revisa el catálogo, favoritos, la ficha, la Pokémon Card, Ajustes y la trivia, en tema claro y en oscuro. Además, recorre cada pantalla con el texto al 200 % en un teléfono de 360 × 740 y falla con cualquier desborde.
+
+### Español e inglés, tema claro y oscuro (RF-COM-05 · RF-COM-06)
+
+En **Ajustes** se eligen el tema (Sistema, Claro, Oscuro) y el idioma (Sistema, Español, English). Se guardan en `shared_preferences` y se leen antes del primer cuadro, así la app no arranca en claro para pasar a oscuro un instante después. Con «Sistema», la app sale en inglés si el teléfono está en inglés y en español con cualquier otro idioma.
+
+- Los textos de la interfaz viven en `lib/l10n/app_es.arb` (la plantilla) y `app_en.arb`. `flutter gen-l10n` genera `AppLocalizations` a partir de ellos, y se leen con `context.l10n`. Una prueba revisa que los dos archivos tengan las mismas claves.
+- Los nombres propios de los juegos (tipos, juegos, regiones, grupos huevo, objetos de evolución) están en tablas bilingües en `detail_labels.dart` y `type_style.dart`. Por ejemplo, Teselia pasa a Unova y «Escarlata y Púrpura» a «Scarlet and Violet».
+- Los números siguen el idioma: «6,9 kg» en español y «6.9 kg» en inglés.
+- Con `flutter_localizations`, también se traduce lo que trae Flutter: el «Atrás» de la AppBar y los anuncios del lector de pantalla.
+- La trivia empieza en el idioma de la app, y en su pantalla de inicio se puede jugar en el otro (RF-TRV-06).
+
+**Limitación:** los nombres de las habilidades en español y sus descripciones vienen de PokeAPI y se guardan en español, o en inglés si PokeAPI no tiene la traducción. En inglés, el nombre de la habilidad sale de su nombre interno («Overgrow»). La descripción, en cambio, se muestra en el idioma en que se guardó, con la nota «Description in Spanish» debajo. Los nombres de los movimientos ya vienen en inglés en los dos idiomas.
+
 ## Cómo ejecutarlo
 
 ```bash
-flutter pub get
+flutter pub get               # también genera los textos de lib/l10n
 dart run build_runner build   # regenera el código de Drift si cambian las tablas
 flutter run
 ```

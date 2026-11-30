@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
+import '../../../../l10n/l10n.dart';
+
 /// Sprite de un Pokémon descargado una sola vez y guardado en disco con
 /// `cached_network_image`: al volver a la lista, o sin red, sale del caché.
 ///
@@ -70,7 +72,7 @@ class PokemonSilhouette extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'Sin imagen',
+      label: context.l10n.noImage,
       child: SizedBox.square(
         dimension: size,
         child: DecoratedBox(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../l10n/l10n.dart';
 import '../../../domain/entities/pokemon_detail.dart';
+import '../motion.dart';
 import '../pokemon_sprite.dart';
 import '../type_style.dart';
 
@@ -9,6 +11,9 @@ import '../type_style.dart';
 /// La imagen es el artwork oficial y, si falta o no carga, el sprite. Con
 /// [shiny] se usan las versiones shiny con el mismo respaldo (RF-DET-09); el
 /// interruptor solo aparece si el Pokémon tiene alguna.
+///
+/// La imagen es el destino de la animación Hero que sale de la fila del
+/// catálogo (RF-COM-02).
 class DetailHeader extends StatelessWidget {
   const DetailHeader({
     required this.detail,
@@ -30,7 +35,9 @@ class DetailHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final pokemon = detail.pokemon;
+    final name = displayPokemonName(pokemon.name);
     final showShiny = shiny && hasShiny(detail);
     final (primary, fallback) = showShiny
         ? (detail.shinyArtworkUrl, detail.shinySpriteUrl)
@@ -54,18 +61,25 @@ class DetailHeader extends StatelessWidget {
             Stack(
               alignment: Alignment.center,
               children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: Semantics(
-                    key: ValueKey(showShiny),
-                    image: true,
-                    label: showShiny
-                        ? 'Imagen shiny de ${displayPokemonName(pokemon.name)}'
-                        : 'Imagen de ${displayPokemonName(pokemon.name)}',
-                    child: PokemonSprite(
-                      url: primary ?? fallback,
-                      fallbackUrl: fallback,
-                      size: 200,
+                Hero(
+                  tag: pokemonHeroTag(pokemon.id),
+                  child: AnimatedSwitcher(
+                    duration: Motion.of(
+                      context,
+                      const Duration(milliseconds: 250),
+                    ),
+                    child: Semantics(
+                      key: ValueKey(showShiny),
+                      image: true,
+                      label: showShiny
+                          ? l10n.shinyImageOf(name)
+                          : l10n.imageOf(name),
+                      excludeSemantics: true,
+                      child: PokemonSprite(
+                        url: primary ?? fallback,
+                        fallbackUrl: fallback,
+                        size: 200,
+                      ),
                     ),
                   ),
                 ),
@@ -75,7 +89,7 @@ class DetailHeader extends StatelessWidget {
                     top: 0,
                     child: IconButton.filledTonal(
                       isSelected: showShiny,
-                      tooltip: showShiny ? 'Ver normal' : 'Ver shiny',
+                      tooltip: showShiny ? l10n.showNormal : l10n.showShiny,
                       icon: const Icon(Icons.auto_awesome_outlined),
                       selectedIcon: const Icon(Icons.auto_awesome),
                       onPressed: () => onShinyChanged(!showShiny),
@@ -87,11 +101,11 @@ class DetailHeader extends StatelessWidget {
             Text(
               dexLabel(pokemon.dexNumber),
               style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.outline,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             Text(
-              displayPokemonName(pokemon.name),
+              name,
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),

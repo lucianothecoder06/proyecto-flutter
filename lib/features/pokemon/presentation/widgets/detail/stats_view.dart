@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../l10n/l10n.dart';
 import '../../../domain/entities/pokemon_detail.dart';
+import '../motion.dart';
 import 'detail_labels.dart';
 import 'detail_layout.dart';
 
 /// Estadísticas base en barras (RF-DET-02): cada una con su valor, el
 /// porcentaje sobre el máximo posible y, al final, el total.
+///
+/// Las barras se llenan desde cero al aparecer (RF-COM-03), salvo que el
+/// teléfono pida no animar.
 class StatsView extends StatelessWidget {
   const StatsView({required this.stats, super.key});
 
@@ -17,20 +22,37 @@ class StatsView extends StatelessWidget {
   /// Porcentaje entero de [value] sobre [maxStat].
   static int percentOf(int value) => (value * 100 / maxStat).round();
 
+  /// Nombre corto de la estadística (`special-attack` → `At. Esp.`).
+  static String label(String apiName, [AppLocalizations? l10n]) {
+    final l = l10n ?? spanishStrings;
+    return switch (apiName) {
+      'hp' => l.statHp,
+      'attack' => l.statAttack,
+      'defense' => l.statDefense,
+      'special-attack' => l.statSpAttack,
+      'special-defense' => l.statSpDefense,
+      'speed' => l.statSpeed,
+      _ => prettyApiName(apiName),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final total = stats.fold<int>(0, (sum, s) => sum + s.baseStat);
     return Column(
       children: [
         for (final s in stats) _StatBar(stat: s),
         const Divider(height: 20),
         Semantics(
-          label: 'Total base $total',
+          label: l10n.statTotalSemantics(total),
           excludeSemantics: true,
           child: Row(
             children: [
-              Expanded(child: Text('Total', style: theme.textTheme.titleSmall)),
+              Expanded(
+                child: Text(l10n.statTotal, style: theme.textTheme.titleSmall),
+              ),
               Text(
                 '$total',
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -51,22 +73,14 @@ class _StatBar extends StatelessWidget {
 
   final PokemonStat stat;
 
-  static const _labels = {
-    'hp': 'PS',
-    'attack': 'Ataque',
-    'defense': 'Defensa',
-    'special-attack': 'At. Esp.',
-    'special-defense': 'Def. Esp.',
-    'speed': 'Velocidad',
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final scaler = MediaQuery.textScalerOf(context);
     final value = stat.baseStat;
     final percent = StatsView.percentOf(value);
-    final label = _labels[stat.name] ?? prettyApiName(stat.name);
+    final label = StatsView.label(stat.name, l10n);
     final figures = theme.textTheme.bodyMedium?.copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
     );
@@ -77,9 +91,9 @@ class _StatBar extends StatelessWidget {
         : value < 110
         ? const Color(0xFF6CB33E)
         : const Color(0xFF2E9E6B);
-    // Un solo nodo para el lector de pantalla: «Ataque 49, 19 %».
+    // Un solo nodo para el lector de pantalla: «Ataque 49, 19 % del máximo».
     return Semantics(
-      label: '$label $value, $percent %',
+      label: l10n.statSemantics(label, value, percent),
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -103,20 +117,30 @@ class _StatBar extends StatelessWidget {
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: (value / StatsView.maxStat).clamp(0, 1),
-                  minHeight: 8,
-                  color: color,
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(
+                    begin: 0,
+                    end: (value / StatsView.maxStat).clamp(0, 1),
+                  ),
+                  duration: Motion.of(context, Motion.medium),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, fill, _) => LinearProgressIndicator(
+                    value: fill,
+                    minHeight: 8,
+                    color: color,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  ),
                 ),
               ),
             ),
             SizedBox(
               width: scaledWidth(scaler, 48),
               child: Text(
-                '$percent %',
+                l10n.percent(percent),
                 textAlign: TextAlign.right,
-                style: figures?.copyWith(color: theme.colorScheme.outline),
+                style: figures?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],

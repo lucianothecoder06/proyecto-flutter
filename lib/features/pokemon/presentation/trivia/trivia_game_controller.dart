@@ -16,10 +16,23 @@ final triviaLanguageProvider =
     );
 
 class TriviaLanguageNotifier extends Notifier<TriviaLanguage> {
+  /// `true` en cuanto el usuario elige un idioma en la trivia; desde ahí
+  /// el idioma de la app ya no lo cambia.
+  var _chosen = false;
+
   @override
   TriviaLanguage build() => TriviaLanguage.es;
 
-  void set(TriviaLanguage language) => state = language;
+  void set(TriviaLanguage language) {
+    _chosen = true;
+    state = language;
+  }
+
+  /// La trivia empieza en el idioma de la app (RF-COM-05) mientras el
+  /// usuario no elija otro para jugar (RF-TRV-06).
+  void followApp(TriviaLanguage appLanguage) {
+    if (!_chosen) state = appLanguage;
+  }
 }
 
 /// Si hay datos locales suficientes para jugar (RF-TRV-05).
