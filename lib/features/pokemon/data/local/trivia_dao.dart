@@ -43,6 +43,34 @@ class TriviaDao extends DatabaseAccessor<AppDatabase> with _$TriviaDaoMixin {
           ]))
           .watch();
 
+  /// Ranking local (RF-TRV-03): las [limit] mejores partidas por puntos; a
+  /// igualdad, más aciertos y luego la más antigua (la que llegó primero).
+  Stream<List<TriviaResultRow>> watchRanking({int limit = 10}) =>
+      (select(triviaResultEntries)
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.score),
+              (t) => OrderingTerm.desc(t.correctCount),
+              (t) => OrderingTerm.asc(t.playedAt),
+              (t) => OrderingTerm.asc(t.id),
+            ])
+            ..limit(limit))
+          .watch();
+
+  /// Partidas jugadas y en qué idiomas, para los logros acumulados
+  /// (RF-TRV-04).
+  Future<({int rounds, Set<String> languages})> playStats() async {
+    final count = triviaResultEntries.id.count();
+    final rounds = await (selectOnly(
+      triviaResultEntries,
+    )..addColumns([count])).getSingle();
+    final languages =
+        await (selectOnly(triviaResultEntries, distinct: true)
+              ..addColumns([triviaResultEntries.language]))
+            .map((row) => row.read(triviaResultEntries.language)!)
+            .get();
+    return (rounds: rounds.read(count) ?? 0, languages: languages.toSet());
+  }
+
   /// Respuestas de una partida, en el orden en que se hicieron.
   Future<List<TriviaAnswerRow>> answersOf(int resultId) =>
       (select(triviaAnswerEntries)

@@ -34,7 +34,9 @@ class DataStatusIndicator extends ConsumerWidget {
       liveRegion: true,
       label: '$title. $detail',
       excludeSemantics: true,
-      child: Material(
+      // El color cambia con un fundido corto en vez de saltar (IND-07).
+      child: AnimatedContainer(
+        duration: stateTransition,
         color: background,
         child: SafeArea(
           bottom: false,
@@ -42,7 +44,12 @@ class DataStatusIndicator extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Row(
               children: [
-                Icon(icon, size: 20, color: foreground),
+                _AnimatedStateIcon(
+                  state: status.state,
+                  icon: icon,
+                  size: 20,
+                  color: foreground,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -101,7 +108,7 @@ class DataStatusIcon extends ConsumerWidget {
       excludeSemantics: true,
       child: IconButton(
         tooltip: title,
-        icon: Icon(icon, color: color),
+        icon: _AnimatedStateIcon(state: status.state, icon: icon, color: color),
         onPressed: () => showModalBottomSheet<void>(
           context: context,
           showDragHandle: true,
@@ -177,6 +184,32 @@ class _DataStatusSheet extends ConsumerWidget {
   }
 }
 
+/// Duración del fundido entre estados del indicador (IND-07).
+const stateTransition = Duration(milliseconds: 250);
+
+/// Icono del estado con un fundido al cambiar, en vez de un salto (IND-07).
+class _AnimatedStateIcon extends StatelessWidget {
+  const _AnimatedStateIcon({
+    required this.state,
+    required this.icon,
+    required this.color,
+    this.size,
+  });
+
+  final IndicatorState state;
+  final IconData icon;
+  final Color color;
+  final double? size;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: stateTransition,
+      child: Icon(icon, key: ValueKey(state), size: size, color: color),
+    );
+  }
+}
+
 /// Icono, texto y colores de cada estado, compartidos por el banner y el
 /// icono de la AppBar.
 (IconData, String, Color, Color) indicatorVisuals(
@@ -191,7 +224,7 @@ class _DataStatusSheet extends ConsumerWidget {
   ),
   IndicatorState.syncing => (
     Icons.cloud_sync,
-    'Sincronizando con PokeAPI',
+    'Sincronizando',
     colors.tertiaryContainer,
     colors.onTertiaryContainer,
   ),
@@ -209,9 +242,11 @@ class _DataStatusSheet extends ConsumerWidget {
     colors.errorContainer,
     colors.onErrorContainer,
   ),
+  // Distinto de «Sin conexión» (IND-03): aquí la red del teléfono va
+  // bien y lo que falla es PokeAPI, así que no se usa la nube tachada.
   IndicatorState.serviceUnavailable => (
-    Icons.cloud_off,
-    'PokeAPI no responde',
+    Icons.dns_outlined,
+    'Servicio no disponible',
     colors.errorContainer,
     colors.onErrorContainer,
   ),
@@ -229,10 +264,15 @@ String originAndValidity(DataStatus status, DateTime now) {
         ? 'Descargando el catálogo de PokeAPI'
         : 'Descargando de PokeAPI · ${sync.savedCount} de $total guardados';
   }
+  // Con «Servicio no disponible» se dice qué falla, que el título solo no
+  // lo aclara: hay red, pero PokeAPI no contesta.
+  final cause = status.state == IndicatorState.serviceUnavailable
+      ? 'PokeAPI no responde · '
+      : '';
   if (!hasData) {
     return status.state == IndicatorState.offline ||
             status.state == IndicatorState.serviceUnavailable
-        ? 'Sin datos guardados todavía'
+        ? '${cause}Sin datos guardados todavía'
         : 'El catálogo aún no se ha descargado';
   }
 
@@ -240,7 +280,7 @@ String originAndValidity(DataStatus status, DateTime now) {
     final at? => 'actualizados ${relativeTime(at, now)}',
     null => 'catálogo incompleto',
   };
-  return 'Datos del teléfono · $validity';
+  return '${cause}Datos del teléfono · $validity';
 }
 
 /// «hace un momento», «hace 5 min», «hace 3 h», «hace 2 días»…

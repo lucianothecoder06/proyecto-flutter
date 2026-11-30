@@ -6,10 +6,14 @@ import '../features/pokemon/presentation/pages/catalog_page.dart';
 import '../features/pokemon/presentation/pages/favorites_page.dart';
 import '../features/pokemon/presentation/pages/pokemon_detail_page.dart';
 import '../features/pokemon/presentation/pokemon_routes.dart';
+import '../features/pokemon/presentation/trivia/trivia_game_page.dart';
+import '../features/pokemon/presentation/trivia/trivia_home_page.dart';
+import '../features/pokemon/presentation/trivia/trivia_ranking_page.dart';
 
 abstract final class AppRoutes {
   static const catalog = PokemonRoutes.catalog;
   static const favorites = PokemonRoutes.favorites;
+  static const trivia = PokemonRoutes.trivia;
   static String detail(int id) => PokemonRoutes.detail(id);
 }
 
@@ -30,6 +34,18 @@ final appRouter = GoRouter(
         GoRoute(
           path: PokemonRoutes.favorites,
           builder: (context, state) => const FavoritesPage(),
+        ),
+        GoRoute(
+          path: PokemonRoutes.trivia,
+          builder: (context, state) => const TriviaHomePage(),
+        ),
+        GoRoute(
+          path: PokemonRoutes.triviaPlay,
+          builder: (context, state) => const TriviaGamePage(),
+        ),
+        GoRoute(
+          path: PokemonRoutes.triviaRanking,
+          builder: (context, state) => const TriviaRankingPage(),
         ),
         GoRoute(
           path: ajustesRoute,

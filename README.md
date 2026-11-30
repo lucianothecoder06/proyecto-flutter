@@ -131,6 +131,30 @@ La ficha completa no se descarga con el catálogo. Se pide al abrirla y se guard
 - Los favoritos son solo locales y la sincronización nunca los borra.
 - Los filtros y el orden del catálogo se guardan en `shared_preferences` y se restauran al abrir la app.
 
+### Trivia «¿Quién es ese Pokémon?»
+
+Se juega solo con la base local, así que funciona sin red. Hace falta tener al menos **151 Pokémon** guardados; si no, «Jugar» queda deshabilitado y se explica por qué.
+
+- **Partida:** 10 siluetas con 4 opciones cada una, solo de formas por defecto y sin repetir la respuesta. Bajo la silueta hay una pista con el tipo y la generación.
+- **Tiempo límite:** 15 s por pregunta. Si se agota, cuenta como fallo.
+- **Puntos:** 100 por acierto, más un bono de hasta 50 que baja de forma lineal con el tiempo (acertar a los 3 s da 140). El máximo por partida es 1500.
+- **Idioma:** toda la trivia se juega en español o en inglés, según lo que se elija al empezar. Cada partida guarda su idioma.
+- **Ranking local:** las 10 mejores partidas, ordenadas por puntos, luego por aciertos y luego por la más antigua.
+
+Logros (los umbrales viven en `TriviaAchievementRules`):
+
+| Logro | Umbral |
+|---|---|
+| Primera partida | Terminar 1 partida. |
+| Ojo de halcón | 7 aciertos o más en una partida. |
+| Ronda perfecta | 10 de 10 en una partida. |
+| Relámpago | 5 aciertos en menos de 3 s cada uno, en una partida. |
+| Maestro Pokémon | 1200 puntos o más en una partida. |
+| Veterano | 10 partidas terminadas. |
+| Bilingüe | Al menos una partida en cada idioma. |
+
+Cada logro se desbloquea una sola vez y se anuncia al final de la partida que lo gana. Los bloqueados también se ven, con lo que falta para ganarlos.
+
 ### Indicador de conectividad
 
 `ConnectivityMonitor` (en `core/`) combina dos señales:
@@ -138,7 +162,16 @@ La ficha completa no se descarga con el catálogo. Se pide al abrirla y se guard
 - **Red del dispositivo**, con `connectivity_plus`.
 - **Health check contra PokeAPI**, porque tener Wi-Fi no garantiza que la API responda.
 
-El estado espera **1,5 s de antirrebote** antes de cambiar, para no parpadear, y se vuelve a comprobar cada 30 s. El indicador es global y muestra con ícono y texto si la app está en línea, sin conexión o si la API no responde, junto con el origen y la antigüedad de los datos. Al tocarlo se puede forzar una comprobación.
+El estado espera **1,5 s de antirrebote** antes de cambiar, para no parpadear, y se vuelve a comprobar cada 30 s. El indicador es global y muestra con ícono y texto uno de estos estados, junto con el origen y la antigüedad de los datos. Al tocarlo se puede forzar una comprobación.
+
+| Estado | Cuándo |
+|---|---|
+| En línea | Hay red y PokeAPI responde al health check. |
+| Sincronizando | Hay una descarga del catálogo en curso y hay red. |
+| Sin conexión | El teléfono no tiene ninguna red. |
+| Servicio no disponible | Hay red, pero PokeAPI no responde (o está activo «Simular API caída»). |
+
+Sin red, «Sin conexión» y «Servicio no disponible» ganan a «Sincronizando»: la descarga solo está esperando entre reintentos. Para que «Sincronizando» no parpadee, solo aparece si la descarga dura más de 0,5 s y, una vez visible, se queda al menos 1 s. Los cambios de ícono y color son un fundido de 250 ms. Si la descarga falló por la red, al volver a «En línea» se retoma sola desde donde quedó.
 
 ## Cómo ejecutarlo
 

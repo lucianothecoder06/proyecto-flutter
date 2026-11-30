@@ -53,6 +53,11 @@ class CatalogPage extends ConsumerWidget {
             onPressed: () => context.push(PokemonRoutes.favorites),
           ),
           IconButton(
+            tooltip: 'Trivia',
+            icon: const Icon(Icons.quiz_outlined),
+            onPressed: () => context.push(PokemonRoutes.trivia),
+          ),
+          IconButton(
             tooltip: 'Ajustes',
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => context.push(ajustesRoute),
