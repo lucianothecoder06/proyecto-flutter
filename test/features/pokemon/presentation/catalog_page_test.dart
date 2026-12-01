@@ -67,8 +67,14 @@ class FakePokemonRepository implements PokemonRepository {
   @override
   Future<Pokemon> getPokemon(int id) => throw UnimplementedError();
 
+  /// Como Drift: emite el estado guardado al escuchar y luego los cambios.
+  SyncStatus currentStatus = SyncStatus.never;
+
   @override
-  Stream<SyncStatus> watchSyncStatus() => syncStatus.stream;
+  Stream<SyncStatus> watchSyncStatus() async* {
+    yield currentStatus;
+    yield* syncStatus.stream;
+  }
 
   @override
   Future<bool> isServiceAvailable() async => true;

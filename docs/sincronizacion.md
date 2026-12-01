@@ -45,6 +45,19 @@ Por qué así:
 - **Upsert por id.** Sincronizar tres veces deja los mismos conteos (PA-13).
 - **`completed_at` no se borra al empezar.** Es la vigencia que muestra el indicador, también al abrir sin red.
 
+## Vigencia del catálogo y actualización (PS-03 · PS-04)
+
+**Criterio de vigencia.** El catálogo está *vencido* si nunca terminó una pasada completa, si la última tiene más de **24 horas** (`catalogStaleAfter`), o si la última quedó a medias. Los datos vigentes se muestran sin volver a pedirlos (`isCatalogStale` en `domain/entities/sync_status.dart`).
+
+**Cuándo se sincroniza.**
+- **Al abrir la app:** solo si está vencido. Con datos recientes no hace peticiones.
+- **Al volver la conexión:** solo si está vencido.
+- **Al jalar la lista hacia abajo:** siempre, aunque esté vigente. Sin conexión no hace petición y avisa. Si la API no responde, el indicador muestra *Servicio no disponible* y los datos locales se conservan (PA-08).
+
+No hay sincronización periódica con la app abierta. Se decidió así para no hacer peticiones mientras el usuario no mira el catálogo. Las únicas actualizaciones sin acción del usuario son las de arranque y reconexión.
+
+**Qué se descarga.** Una pasada completa: unas 14 peticiones de 100 Pokémon, por upsert. Una pasada más barata (pedir solo el total) no detectaría cambios de datos sin cambio de total, así que se descartó.
+
 ## Reintentos con backoff
 
 `RetryPolicy.run` envuelve cada página. Los intentos vuelven a empezar en la página siguiente.

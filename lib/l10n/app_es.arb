@@ -13,6 +13,7 @@
   "failureNotFound": "No se encontró lo que buscabas.",
   "failureUnexpected": "Ocurrió un error inesperado.",
   "catalogDownloading": "Descargando el catálogo…",
+  "catalogRefreshOffline": "No hay conexión con PokeAPI. El catálogo se actualizará al volver.",
   "catalogEmptyTitle": "Aún no hay Pokémon",
   "catalogEmptyMessage": "PokeAPI no devolvió ningún Pokémon.",
   "catalogErrorTitle": "No se pudo cargar el catálogo",

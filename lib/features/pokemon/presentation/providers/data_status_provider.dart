@@ -92,7 +92,6 @@ class DataStatusNotifier extends Notifier<DataStatus> {
   static const syncMinVisible = Duration(seconds: 1);
 
   var _syncing = false;
-  var _syncFailed = false;
   var _syncShown = false;
   ConnectivityStatus? _connectivity;
   var _saved = SyncStatus.never;
@@ -112,16 +111,16 @@ class DataStatusNotifier extends Notifier<DataStatus> {
       if (previous?.isLoading == true && !next.isLoading) {
         unawaited(ref.read(connectivityMonitorProvider).refresh());
       }
-      _syncFailed = next.hasError && !next.isLoading;
       _setSyncing(next.isLoading);
     });
     ref.listen(connectivityStatusProvider, (previous, next) {
       final before = _connectivity;
       _connectivity = next.value;
+      // Al volver la conexión, `catalogSyncProvider` decide si el catálogo
+      // está vencido (PS-04). Si está vigente, no hace nada.
       if (before != null &&
           before != ConnectivityStatus.online &&
           _connectivity == ConnectivityStatus.online &&
-          _syncFailed &&
           !_syncing) {
         ref.invalidate(catalogSyncProvider);
       }
@@ -133,7 +132,6 @@ class DataStatusNotifier extends Notifier<DataStatus> {
     });
 
     final sync = ref.read(catalogSyncProvider);
-    _syncFailed = sync.hasError && !sync.isLoading;
     _connectivity = ref.read(connectivityStatusProvider).value;
     _saved = ref.read(syncStatusProvider).value ?? SyncStatus.never;
     _syncing = sync.isLoading;

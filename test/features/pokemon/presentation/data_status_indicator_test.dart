@@ -287,11 +287,17 @@ void main() {
   testWidgets('con la descarga ya bien terminada, volver la red no la repite', (
     tester,
   ) async {
+    // Datos vigentes (PS-03): ni al arrancar ni al volver la red se sincroniza.
+    repository.currentStatus = SyncStatus(
+      lastCompletedAt: DateTime.now(),
+      savedCount: 1351,
+      totalCount: 1351,
+    );
     await pumpIndicator(tester);
     await connectivity(tester, ConnectivityStatus.offline);
     await connectivity(tester, ConnectivityStatus.online);
 
-    expect(repository.syncCalls, 1);
+    expect(repository.syncCalls, 0);
   });
 
   testWidgets('se lee como una sola etiqueta Semantics (IND-01)', (

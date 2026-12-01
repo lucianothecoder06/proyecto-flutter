@@ -50,6 +50,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get catalogDownloading => 'Descargando el catálogo…';
 
   @override
+  String get catalogRefreshOffline =>
+      'No hay conexión con PokeAPI. El catálogo se actualizará al volver.';
+
+  @override
   String get catalogEmptyTitle => 'Aún no hay Pokémon';
 
   @override

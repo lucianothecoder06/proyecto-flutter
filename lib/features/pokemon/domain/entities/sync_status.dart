@@ -1,3 +1,17 @@
+/// Tiempo que el catálogo se considera vigente tras una pasada completa
+/// (PS-03). Decisión del equipo: 24 horas. Pasado ese tiempo, la app lo
+/// actualiza al iniciar, al reconectar o cuando el usuario lo pide.
+const catalogStaleAfter = Duration(hours: 24);
+
+/// `true` si el catálogo hay que actualizarlo: nunca terminó una pasada
+/// completa, o la última es más vieja que [catalogStaleAfter].
+bool isCatalogStale(SyncStatus status, DateTime now) {
+  final at = status.lastCompletedAt;
+  return status.isIncomplete ||
+      at == null ||
+      now.difference(at) > catalogStaleAfter;
+}
+
 /// Estado guardado de la sincronización del catálogo: de dónde salen los
 /// datos que ve el usuario y desde cuándo (IND-05).
 ///
