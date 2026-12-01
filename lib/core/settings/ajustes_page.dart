@@ -77,6 +77,13 @@ class AjustesPage extends ConsumerWidget {
               unawaited(ref.read(connectivityMonitorProvider).refresh());
             },
           ),
+          const Divider(height: 32),
+          _SectionTitle(l10n.settingsAbout),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text(l10n.settingsMadeBy),
+            subtitle: const Text('Oscar Luciano y Miguel Rodriguez'),
+          ),
         ],
       ),
     );

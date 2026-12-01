@@ -46,11 +46,19 @@ class SettingsChoice<T> extends StatelessWidget {
           Text(label, style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: 8),
           SegmentedButton<T>(
+            // Sin la palomita: ocupa espacio y en pantallas angostas partía
+            // la etiqueta en dos líneas («Syste» / «m»). El relleno ya marca
+            // la opción elegida.
+            showSelectedIcon: false,
             segments: [
               for (final (value, text, icon) in options)
                 ButtonSegment(
                   value: value,
-                  label: Text(text),
+                  // Una sola línea: si no cabe, se achica en vez de partirse.
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(text, maxLines: 1, softWrap: false),
+                  ),
                   icon: icon == null ? null : Icon(icon),
                 ),
             ],
