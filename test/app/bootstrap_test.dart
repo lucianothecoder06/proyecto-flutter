@@ -24,7 +24,9 @@ void main() {
         // El entorno de pruebas está en inglés; los textos que se buscan
         // aquí son los de español.
         appSettingsStoreProvider.overrideWithValue(
-          InMemoryAppSettingsStore(const AppSettings(language: AppLanguage.es)),
+          InMemoryAppSettingsStore(
+            const AppSettings(language: AppLanguage.es, onboardingSeen: true),
+          ),
         ),
       ],
     );

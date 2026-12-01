@@ -76,7 +76,7 @@ Los providers observan streams de Drift. Cuando la sincronización guarda una p�
 
 ### Modelo de datos local
 
-Base `pokedex` (SQLite), esquema **v2**, con migraciones paso a paso generadas con `drift_dev make-migrations` y probadas en `test/drift/`.
+Base `pokedex` (SQLite), esquema **v3**, con migraciones paso a paso generadas con `drift_dev make-migrations` y probadas en `test/drift/`.
 
 | Tabla | Para qué |
 |---|---|
@@ -85,6 +85,7 @@ Base `pokedex` (SQLite), esquema **v2**, con migraciones paso a paso generadas c
 | `favorite` | Favoritos del usuario, con `created_at` para ordenarlos. Solo locales |
 | `sync_metadata` | Estado de la sincronización: `cursor_offset`, `total_count`, `started_at`, `completed_at` |
 | Tablas de la ficha | Stats, habilidades, movimientos por versión, especie, cadena evolutiva, grupos huevo y formas (se descargan bajo demanda) |
+| `trivia_result`, `trivia_answer`, `achievement` | Partidas, respuestas y logros de la trivia (v3). Solo locales |
 
 ### Pantallas y navegación
 
@@ -96,7 +97,8 @@ Todas las rutas viven dentro de un `ShellRoute`:
 | `/favoritos` | Favoritos en el orden en que se agregaron |
 | `/pokemon/:id` | Ficha: datos, stats, habilidades, evolución, variantes y movimientos |
 | `/trivia` | Trivia: inicio, partida (`/trivia/jugar`) y ranking (`/trivia/ranking`) |
-| `/ajustes` | Tema, idioma y «Simular API caída» |
+| `/ajustes` | Tema, idioma, volver a ver la introducción y «Simular API caída» |
+| `/bienvenida` | Introducción (sale sola la primera vez; después, desde Ajustes) |
 
 El catálogo cubre los estados **cargando**, **vacío** y **error con «Reintentar»**. Si la descarga falla pero ya hay datos guardados, se sigue mostrando la lista con un aviso encima, en lugar de tapar la pantalla.
 
@@ -119,7 +121,7 @@ Si se llama dos veces a la vez, la segunda llamada recibe el mismo `Future` (*si
 `RetryPolicy` reintenta solo los errores transitorios (tiempo agotado, 5xx, 429):
 
 - Espera 2 s, 4 s, 8 s y 16 s entre intentos, hasta 5 intentos y con un tope de 60 s.
-- Si la API responde **429 o 503 con `Retry-After`**, espera lo que indica la cabecera.
+- Si la API responde **429 con `Retry-After`**, espera lo que indica la cabecera (hasta 5 min; si pide más, no reintenta). Un 503 se reintenta con el backoff normal.
 - Los errores definitivos (por ejemplo, un 404 o una respuesta mal formada) no se reintentan.
 
 ### Ficha del Pokémon: bajo demanda
@@ -215,6 +217,34 @@ En **Ajustes** se eligen el tema (Sistema, Claro, Oscuro) y el idioma (Sistema, 
 - La trivia empieza en el idioma de la app, y en su pantalla de inicio se puede jugar en el otro (RF-TRV-06).
 
 **Limitación:** los nombres de las habilidades en español y sus descripciones vienen de PokeAPI y se guardan en español, o en inglés si PokeAPI no tiene la traducción. En inglés, el nombre de la habilidad sale de su nombre interno («Overgrow»). La descripción, en cambio, se muestra en el idioma en que se guardó, con la nota «Description in Spanish» debajo. Los nombres de los movimientos ya vienen en inglés en los dos idiomas.
+
+### Introducción (RF-COM-08, funcionalidad recomendada elegida)
+
+Entre el mapa de regiones y el onboarding, elegimos el **onboarding**: explica justo lo que hace distinta a esta app (el modo sin conexión y el indicador), y no necesita dibujar un mapa sin copiar el arte oficial.
+
+La primera vez que se abre la app sale una introducción de cuatro pasos antes del catálogo:
+
+1. **Sin conexión**: el catálogo se descarga una vez y queda en el teléfono.
+2. **El indicador**: los cuatro estados (En línea, Sincronizando, Sin conexión, Servicio no disponible) con el mismo icono y nombre que luego se ven en la AppBar.
+3. **Favoritos, Pokémon Card y trivia**.
+4. **Idioma y tema**, que se aplican al momento.
+
+Se avanza con «Siguiente» o deslizando, se puede volver con «Atrás» y saltar con «Omitir». Al terminar o saltarla se guarda en `shared_preferences` y ya no vuelve a salir sola. Desde Ajustes, «Ver la introducción» la abre otra vez.
+
+Es local y no espera a la red: mientras se lee, el catálogo ya se está descargando de fondo (OF-03), así que al llegar al catálogo ya hay Pokémon.
+
+La introducción cumple lo mismo que el resto de la app:
+- Los títulos son encabezados para el lector de pantalla y los puntos de avance se leen como «Paso 2 de 4».
+- Con el texto al 200 %, cada paso se desplaza y los botones pasan a dos filas.
+- Con «Quitar animaciones» del sistema, cambia de paso sin animar.
+
+`test/app/onboarding_test.dart` lo comprueba: recorrido completo, «Omitir», el siguiente arranque, el cambio de idioma y tema, la vuelta desde Ajustes, y contraste, 48 dp y texto al 200 % en cada paso.
+
+## Diagramas
+
+- [Arquitectura](docs/arquitectura.md) (ENT-06): capas, flujo de datos, providers y navegación.
+- [Modelo de datos](docs/modelo-de-datos.md) (ENT-07): diagrama entidad-relación del esquema v3, índices y migraciones.
+- [Sincronización](docs/sincronizacion.md) (ENT-08): catálogo por páginas, backoff, ficha bajo demanda e indicador.
 
 ## Cómo ejecutarlo
 

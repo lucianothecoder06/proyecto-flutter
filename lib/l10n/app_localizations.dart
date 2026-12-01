@@ -1117,6 +1117,138 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Hace que toda petición a PokeAPI falle, sin tocar la red. El indicador pasa a «Servicio no disponible».'**
   String get simulateOutageHelp;
+
+  /// No description provided for @onboardingReplay.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver la introducción'**
+  String get onboardingReplay;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In es, this message translates to:
+  /// **'Omitir'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingBack.
+  ///
+  /// In es, this message translates to:
+  /// **'Atrás'**
+  String get onboardingBack;
+
+  /// No description provided for @onboardingStart.
+  ///
+  /// In es, this message translates to:
+  /// **'Empezar'**
+  String get onboardingStart;
+
+  /// No description provided for @onboardingStep.
+  ///
+  /// In es, this message translates to:
+  /// **'Paso {current} de {total}'**
+  String onboardingStep(int current, int total);
+
+  /// No description provided for @onboardingOfflineTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu Pokédex, también sin conexión'**
+  String get onboardingOfflineTitle;
+
+  /// No description provided for @onboardingOfflineBody.
+  ///
+  /// In es, this message translates to:
+  /// **'La app descarga una vez el catálogo completo de PokeAPI y lo guarda en el teléfono. Después puedes buscar, filtrar y abrir fichas aunque no tengas red.'**
+  String get onboardingOfflineBody;
+
+  /// No description provided for @onboardingOfflinePoint1.
+  ///
+  /// In es, this message translates to:
+  /// **'La primera descarga sigue mientras usas la app.'**
+  String get onboardingOfflinePoint1;
+
+  /// No description provided for @onboardingOfflinePoint2.
+  ///
+  /// In es, this message translates to:
+  /// **'Las fichas completas se guardan al abrirlas por primera vez.'**
+  String get onboardingOfflinePoint2;
+
+  /// No description provided for @onboardingStatusTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Siempre sabes de dónde salen los datos'**
+  String get onboardingStatusTitle;
+
+  /// No description provided for @onboardingStatusBody.
+  ///
+  /// In es, this message translates to:
+  /// **'El icono junto al título del catálogo dice cómo está la conexión. Tócalo para ver el detalle y desde cuándo están guardados los datos.'**
+  String get onboardingStatusBody;
+
+  /// No description provided for @onboardingStatusOnline.
+  ///
+  /// In es, this message translates to:
+  /// **'Hay red y PokeAPI responde.'**
+  String get onboardingStatusOnline;
+
+  /// No description provided for @onboardingStatusSyncing.
+  ///
+  /// In es, this message translates to:
+  /// **'Se está descargando el catálogo.'**
+  String get onboardingStatusSyncing;
+
+  /// No description provided for @onboardingStatusOffline.
+  ///
+  /// In es, this message translates to:
+  /// **'El teléfono no tiene red: ves lo guardado.'**
+  String get onboardingStatusOffline;
+
+  /// No description provided for @onboardingStatusUnavailable.
+  ///
+  /// In es, this message translates to:
+  /// **'Hay red, pero PokeAPI no responde.'**
+  String get onboardingStatusUnavailable;
+
+  /// No description provided for @onboardingExtrasTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Favoritos, Pokémon Card y trivia'**
+  String get onboardingExtrasTitle;
+
+  /// No description provided for @onboardingExtrasFavorites.
+  ///
+  /// In es, this message translates to:
+  /// **'Marca tus Pokémon con la estrella: los favoritos se guardan en el teléfono.'**
+  String get onboardingExtrasFavorites;
+
+  /// No description provided for @onboardingExtrasCard.
+  ///
+  /// In es, this message translates to:
+  /// **'Comparte cualquier Pokémon como una Pokémon Card.'**
+  String get onboardingExtrasCard;
+
+  /// No description provided for @onboardingExtrasTrivia.
+  ///
+  /// In es, this message translates to:
+  /// **'Adivina siluetas en la trivia, en español o en inglés, y sube en el ranking.'**
+  String get onboardingExtrasTrivia;
+
+  /// No description provided for @onboardingSetupTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Hazla tuya'**
+  String get onboardingSetupTitle;
+
+  /// No description provided for @onboardingSetupBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige el idioma y el tema. Puedes cambiarlos cuando quieras en Ajustes.'**
+  String get onboardingSetupBody;
 }
 
 class _AppLocalizationsDelegate

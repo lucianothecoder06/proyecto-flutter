@@ -440,5 +440,37 @@
   "settingsSystemHelp": "«Sistema» sigue la configuración del teléfono.",
   "settingsDebug": "Depuración",
   "simulateOutage": "Simular API caída",
-  "simulateOutageHelp": "Hace que toda petición a PokeAPI falle, sin tocar la red. El indicador pasa a «Servicio no disponible»."
+  "simulateOutageHelp": "Hace que toda petición a PokeAPI falle, sin tocar la red. El indicador pasa a «Servicio no disponible».",
+  "onboardingReplay": "Ver la introducción",
+  "onboardingSkip": "Omitir",
+  "onboardingNext": "Siguiente",
+  "onboardingBack": "Atrás",
+  "onboardingStart": "Empezar",
+  "onboardingStep": "Paso {current} de {total}",
+  "@onboardingStep": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingOfflineTitle": "Tu Pokédex, también sin conexión",
+  "onboardingOfflineBody": "La app descarga una vez el catálogo completo de PokeAPI y lo guarda en el teléfono. Después puedes buscar, filtrar y abrir fichas aunque no tengas red.",
+  "onboardingOfflinePoint1": "La primera descarga sigue mientras usas la app.",
+  "onboardingOfflinePoint2": "Las fichas completas se guardan al abrirlas por primera vez.",
+  "onboardingStatusTitle": "Siempre sabes de dónde salen los datos",
+  "onboardingStatusBody": "El icono junto al título del catálogo dice cómo está la conexión. Tócalo para ver el detalle y desde cuándo están guardados los datos.",
+  "onboardingStatusOnline": "Hay red y PokeAPI responde.",
+  "onboardingStatusSyncing": "Se está descargando el catálogo.",
+  "onboardingStatusOffline": "El teléfono no tiene red: ves lo guardado.",
+  "onboardingStatusUnavailable": "Hay red, pero PokeAPI no responde.",
+  "onboardingExtrasTitle": "Favoritos, Pokémon Card y trivia",
+  "onboardingExtrasFavorites": "Marca tus Pokémon con la estrella: los favoritos se guardan en el teléfono.",
+  "onboardingExtrasCard": "Comparte cualquier Pokémon como una Pokémon Card.",
+  "onboardingExtrasTrivia": "Adivina siluetas en la trivia, en español o en inglés, y sube en el ranking.",
+  "onboardingSetupTitle": "Hazla tuya",
+  "onboardingSetupBody": "Elige el idioma y el tema. Puedes cambiarlos cuando quieras en Ajustes."
 }

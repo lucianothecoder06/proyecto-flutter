@@ -66,7 +66,7 @@ void main() {
           overrides: [
             pokemonRepositoryProvider.overrideWithValue(repository),
             appSettingsStoreProvider.overrideWithValue(
-              InMemoryAppSettingsStore(settings),
+              InMemoryAppSettingsStore(settings.copyWith(onboardingSeen: true)),
             ),
           ],
           child: const PokedexApp(),

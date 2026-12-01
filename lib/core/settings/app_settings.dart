@@ -25,32 +25,45 @@ const supportedAppLocales = [Locale('es'), Locale('en')];
 Locale resolveAppLocale(Locale? device) =>
     device?.languageCode == 'en' ? const Locale('en') : const Locale('es');
 
+/// Ruta de la introducción (RF-COM-08), que también se abre desde Ajustes.
+const onboardingRoute = '/bienvenida';
+
 /// Preferencias de la app que el usuario cambia en Ajustes: tema (RF-COM-06)
-/// e idioma (RF-COM-05).
+/// e idioma (RF-COM-05), y si ya vio la introducción (RF-COM-08).
 @immutable
 class AppSettings {
   const AppSettings({
     this.themeMode = ThemeMode.system,
     this.language = AppLanguage.system,
+    this.onboardingSeen = false,
   });
 
   final ThemeMode themeMode;
   final AppLanguage language;
 
-  AppSettings copyWith({ThemeMode? themeMode, AppLanguage? language}) =>
-      AppSettings(
-        themeMode: themeMode ?? this.themeMode,
-        language: language ?? this.language,
-      );
+  /// `false` solo la primera vez que se abre la app: entonces se muestra la
+  /// introducción antes del catálogo.
+  final bool onboardingSeen;
+
+  AppSettings copyWith({
+    ThemeMode? themeMode,
+    AppLanguage? language,
+    bool? onboardingSeen,
+  }) => AppSettings(
+    themeMode: themeMode ?? this.themeMode,
+    language: language ?? this.language,
+    onboardingSeen: onboardingSeen ?? this.onboardingSeen,
+  );
 
   @override
   bool operator ==(Object other) =>
       other is AppSettings &&
       other.themeMode == themeMode &&
-      other.language == language;
+      other.language == language &&
+      other.onboardingSeen == onboardingSeen;
 
   @override
-  int get hashCode => Object.hash(themeMode, language);
+  int get hashCode => Object.hash(themeMode, language, onboardingSeen);
 }
 
 /// Dónde se guardan los [AppSettings].
@@ -69,6 +82,7 @@ class SharedPreferencesAppSettingsStore implements AppSettingsStore {
 
   static const _themeKey = 'app.themeMode';
   static const _languageKey = 'app.language';
+  static const _onboardingKey = 'app.onboardingSeen';
 
   @override
   AppSettings read() => AppSettings(
@@ -78,12 +92,14 @@ class SharedPreferencesAppSettingsStore implements AppSettingsStore {
     language:
         _byName(AppLanguage.values, _prefs.getString(_languageKey)) ??
         AppLanguage.system,
+    onboardingSeen: _prefs.getBool(_onboardingKey) ?? false,
   );
 
   @override
   Future<void> write(AppSettings settings) async {
     await _prefs.setString(_themeKey, settings.themeMode.name);
     await _prefs.setString(_languageKey, settings.language.name);
+    await _prefs.setBool(_onboardingKey, settings.onboardingSeen);
   }
 
   static T? _byName<T extends Enum>(List<T> values, String? name) {
@@ -125,6 +141,10 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> setLanguage(AppLanguage language) =>
       _save(state.copyWith(language: language));
+
+  /// Marca la introducción como vista: no vuelve a salir al abrir la app.
+  Future<void> completeOnboarding() =>
+      _save(state.copyWith(onboardingSeen: true));
 
   /// Cambia al momento y guarda después: la pantalla no espera al disco.
   Future<void> _save(AppSettings settings) {

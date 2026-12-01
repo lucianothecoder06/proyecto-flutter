@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../l10n/l10n.dart';
 import '../connectivity/connectivity_providers.dart';
 import '../network/simulated_outage.dart';
 import 'app_settings.dart';
+import 'settings_choice.dart';
 
 /// Ruta de la pantalla de ajustes.
 const ajustesRoute = '/ajustes';
@@ -29,7 +31,7 @@ class AjustesPage extends ConsumerWidget {
       body: ListView(
         children: [
           _SectionTitle(l10n.settingsAppearance),
-          _ChoiceRow<ThemeMode>(
+          SettingsChoice<ThemeMode>(
             label: l10n.settingsTheme,
             selected: settings.themeMode,
             onChanged: (mode) => unawaited(notifier.setThemeMode(mode)),
@@ -39,7 +41,7 @@ class AjustesPage extends ConsumerWidget {
               (ThemeMode.dark, l10n.themeDark, Icons.dark_mode_outlined),
             ],
           ),
-          _ChoiceRow<AppLanguage>(
+          SettingsChoice<AppLanguage>(
             label: l10n.settingsLanguage,
             selected: settings.language,
             onChanged: (language) => unawaited(notifier.setLanguage(language)),
@@ -57,6 +59,11 @@ class AjustesPage extends ConsumerWidget {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.waving_hand_outlined),
+            title: Text(l10n.onboardingReplay),
+            onTap: () => context.push(onboardingRoute),
           ),
           const Divider(height: 32),
           _SectionTitle(l10n.settingsDebug),
@@ -93,66 +100,4 @@ class _SectionTitle extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Una opción de ajustes con sus valores en un [SegmentedButton]. Si con
-/// letra grande no caben en una fila, pasan a una lista de radios.
-class _ChoiceRow<T> extends StatelessWidget {
-  const _ChoiceRow({
-    required this.label,
-    required this.selected,
-    required this.onChanged,
-    required this.options,
-  });
-
-  final String label;
-  final T selected;
-  final ValueChanged<T> onChanged;
-  final List<(T, String, IconData?)> options;
-
-  @override
-  Widget build(BuildContext context) {
-    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    if (large) {
-      return RadioGroup<T>(
-        groupValue: selected,
-        onChanged: (value) {
-          if (value != null) onChanged(value);
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
-            ),
-            for (final (value, text, _) in options)
-              RadioListTile<T>(value: value, title: Text(text)),
-          ],
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: 8),
-          SegmentedButton<T>(
-            segments: [
-              for (final (value, text, icon) in options)
-                ButtonSegment(
-                  value: value,
-                  label: Text(text),
-                  icon: icon == null ? null : Icon(icon),
-                ),
-            ],
-            selected: {selected},
-            onSelectionChanged: (s) => onChanged(s.single),
-          ),
-        ],
-      ),
-    );
-  }
 }

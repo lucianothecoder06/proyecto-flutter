@@ -599,4 +599,83 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get simulateOutageHelp =>
       'Makes every PokeAPI request fail without touching the network. The indicator switches to “Service unavailable”.';
+
+  @override
+  String get onboardingReplay => 'Show the introduction';
+
+  @override
+  String get onboardingSkip => 'Skip';
+
+  @override
+  String get onboardingNext => 'Next';
+
+  @override
+  String get onboardingBack => 'Back';
+
+  @override
+  String get onboardingStart => 'Get started';
+
+  @override
+  String onboardingStep(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get onboardingOfflineTitle => 'Your Pokédex, even offline';
+
+  @override
+  String get onboardingOfflineBody =>
+      'The app downloads the full PokeAPI catalog once and keeps it on your phone. After that you can search, filter and open any Pokémon even without a connection.';
+
+  @override
+  String get onboardingOfflinePoint1 =>
+      'The first download keeps going while you use the app.';
+
+  @override
+  String get onboardingOfflinePoint2 =>
+      'Full entries are saved the first time you open them.';
+
+  @override
+  String get onboardingStatusTitle =>
+      'You always know where the data comes from';
+
+  @override
+  String get onboardingStatusBody =>
+      'The icon next to the catalog title shows the connection status. Tap it to see the details and how old the saved data is.';
+
+  @override
+  String get onboardingStatusOnline =>
+      'You have a connection and PokeAPI responds.';
+
+  @override
+  String get onboardingStatusSyncing => 'The catalog is downloading.';
+
+  @override
+  String get onboardingStatusOffline =>
+      'Your phone has no connection: you see what\'s saved.';
+
+  @override
+  String get onboardingStatusUnavailable =>
+      'You have a connection, but PokeAPI isn\'t responding.';
+
+  @override
+  String get onboardingExtrasTitle => 'Favorites, Pokémon Card and trivia';
+
+  @override
+  String get onboardingExtrasFavorites =>
+      'Mark Pokémon with the star: favorites are kept on your phone.';
+
+  @override
+  String get onboardingExtrasCard => 'Share any Pokémon as a Pokémon Card.';
+
+  @override
+  String get onboardingExtrasTrivia =>
+      'Guess silhouettes in the trivia, in Spanish or English, and climb the ranking.';
+
+  @override
+  String get onboardingSetupTitle => 'Make it yours';
+
+  @override
+  String get onboardingSetupBody =>
+      'Pick the language and theme. You can change them anytime in Settings.';
 }

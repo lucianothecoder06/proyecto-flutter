@@ -602,4 +602,82 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get simulateOutageHelp =>
       'Hace que toda petición a PokeAPI falle, sin tocar la red. El indicador pasa a «Servicio no disponible».';
+
+  @override
+  String get onboardingReplay => 'Ver la introducción';
+
+  @override
+  String get onboardingSkip => 'Omitir';
+
+  @override
+  String get onboardingNext => 'Siguiente';
+
+  @override
+  String get onboardingBack => 'Atrás';
+
+  @override
+  String get onboardingStart => 'Empezar';
+
+  @override
+  String onboardingStep(int current, int total) {
+    return 'Paso $current de $total';
+  }
+
+  @override
+  String get onboardingOfflineTitle => 'Tu Pokédex, también sin conexión';
+
+  @override
+  String get onboardingOfflineBody =>
+      'La app descarga una vez el catálogo completo de PokeAPI y lo guarda en el teléfono. Después puedes buscar, filtrar y abrir fichas aunque no tengas red.';
+
+  @override
+  String get onboardingOfflinePoint1 =>
+      'La primera descarga sigue mientras usas la app.';
+
+  @override
+  String get onboardingOfflinePoint2 =>
+      'Las fichas completas se guardan al abrirlas por primera vez.';
+
+  @override
+  String get onboardingStatusTitle => 'Siempre sabes de dónde salen los datos';
+
+  @override
+  String get onboardingStatusBody =>
+      'El icono junto al título del catálogo dice cómo está la conexión. Tócalo para ver el detalle y desde cuándo están guardados los datos.';
+
+  @override
+  String get onboardingStatusOnline => 'Hay red y PokeAPI responde.';
+
+  @override
+  String get onboardingStatusSyncing => 'Se está descargando el catálogo.';
+
+  @override
+  String get onboardingStatusOffline =>
+      'El teléfono no tiene red: ves lo guardado.';
+
+  @override
+  String get onboardingStatusUnavailable =>
+      'Hay red, pero PokeAPI no responde.';
+
+  @override
+  String get onboardingExtrasTitle => 'Favoritos, Pokémon Card y trivia';
+
+  @override
+  String get onboardingExtrasFavorites =>
+      'Marca tus Pokémon con la estrella: los favoritos se guardan en el teléfono.';
+
+  @override
+  String get onboardingExtrasCard =>
+      'Comparte cualquier Pokémon como una Pokémon Card.';
+
+  @override
+  String get onboardingExtrasTrivia =>
+      'Adivina siluetas en la trivia, en español o en inglés, y sube en el ranking.';
+
+  @override
+  String get onboardingSetupTitle => 'Hazla tuya';
+
+  @override
+  String get onboardingSetupBody =>
+      'Elige el idioma y el tema. Puedes cambiarlos cuando quieras en Ajustes.';
 }
