@@ -47,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pokedex'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   /// Migraciones por pasos (PS-10). Cada versión del esquema está guardada en
   /// `drift_schemas/` y `app_database.steps.dart` se genera desde ahí con
@@ -110,6 +110,18 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.triviaAnswer);
         await m.createTable(schema.achievement);
         await m.createIndex(schema.idxTriviaAnswerResultId);
+      },
+      // v3 → v4: imagen propia de cada forma (RF-DET-08). Columna opcional:
+      // las formas guardadas antes quedan sin imagen hasta la siguiente
+      // descarga de la ficha, y la UI usa la del Pokémon base.
+      from3To4: (m, schema) async {
+        await m.addColumn(schema.pokemonForm, schema.pokemonForm.spriteUrl);
+      },
+      // v4 → v5: huella del catálogo (OF-19). Columna opcional: las filas de
+      // antes quedan sin huella y la primera revisión la calcula sin marcarlas
+      // como alteradas.
+      from4To5: (m, schema) async {
+        await m.addColumn(schema.pokemon, schema.pokemon.sha1);
       },
     ),
     // SQLite trae las claves foráneas apagadas; sin esto, borrar un Pokémon

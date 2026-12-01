@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../domain/failures/failure.dart';
+import '../local/pokemon_fingerprints.dart';
 import '../mappers/pokemon_mapper.dart';
 import '../remote/dtos/catalog_page_dto.dart';
 import '../remote/pokemon_remote_data_source.dart';
@@ -139,6 +140,9 @@ class SyncCoordinator {
           b.deleteWhere(_db.pokemonTypeEntries, (t) => t.pokemonId.isIn(ids));
           b.insertAll(_db.pokemonTypeEntries, rows.pokemonTypes);
         });
+        // Misma transacción que la página: la huella nunca queda atrás de los
+        // datos (OF-19, PS-12).
+        await _db.pokemonDao.stampFingerprints(ids);
         await (_db.update(
           _db.syncMetadataEntries,
         )..where((m) => m.resource.equals(catalogResource))).write(

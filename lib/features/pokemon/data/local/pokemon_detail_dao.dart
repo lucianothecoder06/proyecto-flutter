@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../../core/database/app_database.dart';
 import 'detail_tables.dart';
 import 'pokemon_dao.dart';
+import 'pokemon_fingerprints.dart';
 import 'tables.dart';
 
 part 'pokemon_detail_dao.g.dart';
@@ -360,5 +361,8 @@ class PokemonDetailDao extends DatabaseAccessor<AppDatabase>
       b.deleteWhere(evolutionEntries, (t) => t.speciesId.isIn(speciesIds));
       b.insertAllOnConflictUpdate(evolutionEntries, rows.evolutions);
     });
+    // La ficha también escribe filas de `pokemon` (y de sus variantes): la
+    // huella tiene que seguirlas, o la revisión las vería como alteradas.
+    await attachedDatabase.pokemonDao.stampFingerprints(pokemonIds);
   });
 }

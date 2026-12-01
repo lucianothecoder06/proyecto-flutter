@@ -20,6 +20,7 @@ class DetailHeader extends StatelessWidget {
     required this.accent,
     required this.shiny,
     required this.onShinyChanged,
+    this.formImageUrl,
     super.key,
   });
 
@@ -27,6 +28,10 @@ class DetailHeader extends StatelessWidget {
   final Color accent;
   final bool shiny;
   final ValueChanged<bool> onShinyChanged;
+
+  /// Imagen de la forma elegida en el selector (RF-DET-08); nula para la del
+  /// Pokémon. No aplica a la vista shiny, que sigue la del Pokémon.
+  final String? formImageUrl;
 
   /// `true` si hay alguna imagen shiny que mostrar.
   static bool hasShiny(PokemonDetail d) =>
@@ -41,7 +46,7 @@ class DetailHeader extends StatelessWidget {
     final showShiny = shiny && hasShiny(detail);
     final (primary, fallback) = showShiny
         ? (detail.shinyArtworkUrl, detail.shinySpriteUrl)
-        : (pokemon.artworkUrl, pokemon.spriteUrl);
+        : (formImageUrl ?? pokemon.artworkUrl, pokemon.spriteUrl);
 
     return DecoratedBox(
       decoration: BoxDecoration(

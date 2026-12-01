@@ -50,6 +50,17 @@ fragment CatalogPokemon on pokemon {
   /// entre llamadas y la sincronización pueda reanudarse (PS-07).
   ///
   /// `pokemon_aggregate.count` es el total, para saber cuándo terminar.
+  /// Datos del catálogo de un solo Pokémon, para restaurarlo (OF-19).
+  static const catalogById =
+      r'''
+query CatalogById($id: Int!) {
+  pokemon(where: {id: {_eq: $id}}) {
+    ...CatalogPokemon
+  }
+}
+''' +
+      _catalogFields;
+
   static const catalogPage =
       r'''
 query CatalogPage($limit: Int!, $offset: Int!) {
@@ -175,6 +186,9 @@ query PokemonDetail($id: Int!) {
       is_default
       is_mega
       is_battle_only
+      pokemonformsprites {
+        sprites
+      }
     }
     pokemonmoves(
       order_by: [

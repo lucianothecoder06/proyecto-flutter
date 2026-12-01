@@ -16,6 +16,7 @@ import 'package:pokedex/features/pokemon/domain/repositories/favorites_repositor
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex/features/pokemon/presentation/pages/favorites_page.dart';
 import 'package:pokedex/features/pokemon/presentation/pages/pokemon_detail_page.dart';
+import 'package:pokedex/features/pokemon/presentation/widgets/pokemon_sprite.dart';
 
 /// Solo la ficha; el resto del contrato no lo usan estas pantallas.
 class FakeDetailRepository implements PokemonRepository {
@@ -384,6 +385,51 @@ void main() {
       expect(find.text('Formas'), findsOneWidget);
       expect(find.text('B'), findsOneWidget);
     });
+
+    testWidgets(
+      'elegir una forma cambia la imagen de la cabecera (RF-DET-08)',
+      (tester) async {
+        tallScreen(tester);
+        await pumpDetail(tester);
+        const formUrl = 'https://example.com/201-b.png';
+        repository.detail.add(
+          PokemonDetail(
+            pokemon: bulbasaur,
+            fetchedAt: DateTime(2026, 11, 13),
+            forms: const [
+              PokemonForm(
+                id: 1,
+                name: 'bulbasaur',
+                isDefault: true,
+                isMega: false,
+                isBattleOnly: false,
+              ),
+              PokemonForm(
+                id: 10001,
+                name: 'bulbasaur-b',
+                formName: 'b',
+                isDefault: false,
+                isMega: false,
+                isBattleOnly: false,
+                spriteUrl: formUrl,
+              ),
+            ],
+          ),
+        );
+        await tester.pump();
+
+        // La cabecera es el sprite de 200; los chips usan uno de 28.
+        Finder header() =>
+            find.byWidgetPredicate((w) => w is PokemonSprite && w.size == 200);
+        expect(tester.widget<PokemonSprite>(header()).url, isNull);
+
+        await tester.ensureVisible(find.text('B'));
+        await tester.tap(find.text('B'));
+        await tester.pump();
+
+        expect(tester.widget<PokemonSprite>(header()).url, formUrl);
+      },
+    );
 
     testWidgets('si falla sin ficha guardada ofrece reintentar', (
       tester,

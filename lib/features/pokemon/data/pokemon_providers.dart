@@ -6,6 +6,7 @@ import 'local/pokemon_dao.dart';
 import 'local/pokemon_detail_dao.dart';
 import 'pokemon_repository_impl.dart';
 import 'remote/pokemon_remote_data_source.dart';
+import 'sync/catalog_integrity.dart';
 import 'sync/sync_coordinator.dart';
 
 /// DAO del catálogo, colgado de la base compartida.
@@ -32,6 +33,16 @@ final syncCoordinatorProvider = Provider<SyncCoordinator>(
   ),
 );
 
+/// Revisión de alteraciones del catálogo (OF-19). Una sola instancia, para
+/// que su single-flight alcance a todos los que la disparan.
+final catalogIntegrityProvider = Provider<CatalogIntegrity>(
+  (ref) => CatalogIntegrity(
+    database: ref.watch(appDatabaseProvider),
+    fetchById: (id) =>
+        ref.read(pokemonRemoteDataSourceProvider).fetchCatalogPokemon(id),
+  ),
+);
+
 /// Repositorio de Pokémon (RNF-MAN-03). La UI depende de este provider y del
 /// contrato [PokemonRepository], nunca de la implementación concreta.
 final pokemonRepositoryProvider = Provider<PokemonRepository>(
@@ -40,5 +51,6 @@ final pokemonRepositoryProvider = Provider<PokemonRepository>(
     detailDao: ref.watch(pokemonDetailDaoProvider),
     remote: ref.watch(pokemonRemoteDataSourceProvider),
     sync: ref.watch(syncCoordinatorProvider),
+    integrity: ref.watch(catalogIntegrityProvider),
   ),
 );

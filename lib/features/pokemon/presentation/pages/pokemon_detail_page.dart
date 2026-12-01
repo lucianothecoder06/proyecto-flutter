@@ -245,6 +245,9 @@ class _DetailViewState extends State<_DetailView> {
   /// variante porque la vista va con clave por Pokémon.
   bool _shiny = false;
 
+  /// Forma elegida en el selector; `null` es la forma por defecto.
+  int? _formId;
+
   @override
   Widget build(BuildContext context) {
     final d = widget.detail;
@@ -289,6 +292,12 @@ class _DetailViewState extends State<_DetailView> {
             detail: d,
             accent: accent,
             shiny: _shiny,
+            // Como en PokeAPI, una forma cambia la imagen; tipos y movimientos
+            // siguen al Pokémon base.
+            formImageUrl: d.forms
+                .where((f) => f.id == _formId)
+                .firstOrNull
+                ?.spriteUrl,
             onShinyChanged: (value) => setState(() => _shiny = value),
           ),
         ),
@@ -393,7 +402,14 @@ class _DetailViewState extends State<_DetailView> {
                 runSpacing: 6,
                 children: [
                   for (final f in d.forms)
-                    Chip(label: Text(_pretty(f.formName ?? f.name))),
+                    ChoiceChip(
+                      avatar: PokemonSprite(url: f.spriteUrl, size: 28),
+                      label: Text(_pretty(f.formName ?? f.name)),
+                      selected:
+                          f.id == _formId || (_formId == null && f.isDefault),
+                      onSelected: (_) =>
+                          setState(() => _formId = f.isDefault ? null : f.id),
+                    ),
                 ],
               ),
             ),

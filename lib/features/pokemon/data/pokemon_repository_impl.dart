@@ -11,6 +11,7 @@ import 'local/pokemon_dao.dart';
 import 'local/pokemon_detail_dao.dart';
 import 'mappers/pokemon_detail_mapper.dart';
 import 'mappers/pokemon_mapper.dart';
+import 'sync/catalog_integrity.dart';
 import 'remote/pokemon_remote_data_source.dart';
 import 'sync/sync_coordinator.dart';
 
@@ -28,7 +29,12 @@ class PokemonRepositoryImpl implements PokemonRepository {
     required this._sync,
     this.detailMaxAge = const Duration(days: 7),
     DateTime Function()? now,
+    this._integrity,
   }) : _now = now ?? DateTime.now;
+
+  /// Revisión de alteraciones del catálogo. Se dispara al abrir una ficha
+  /// (OF-20); sin ella, el repositorio funciona igual.
+  final CatalogIntegrity? _integrity;
 
   final PokemonDao _dao;
   final PokemonDetailDao _detailDao;
@@ -110,6 +116,14 @@ class PokemonRepositoryImpl implements PokemonRepository {
         (Object e) => throw _toFailure(e, 'No se pudo leer la sincronización'),
       );
 
+  /// Revisa alteraciones del catálogo sin bloquear la ficha ni mostrar error
+  /// (OF-14): si la API no responde, el dato local se queda como está.
+  void _checkIntegrity() {
+    final integrity = _integrity;
+    if (integrity == null) return;
+    unawaited(integrity.check().then<void>((_) {}, onError: (Object _) {}));
+  }
+
   @override
   Stream<PokemonDetail?> watchPokemonDetail(int id) {
     late final StreamController<PokemonDetail?> controller;
@@ -127,6 +141,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
               ),
             );
         unawaited(_downloadOnOpen(id, controller));
+        _checkIntegrity();
       },
       onCancel: () => local?.cancel(),
     );

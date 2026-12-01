@@ -33,6 +33,10 @@ class FakeRemote implements PokemonRemoteDataSource {
   ];
 
   @override
+  Future<PokemonDto?> fetchCatalogPokemon(int id) async =>
+      throw UnimplementedError('la restauración no se usa en estas pruebas');
+
+  @override
   Future<CatalogPageDto> fetchCatalogPage({
     required int limit,
     required int offset,

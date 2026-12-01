@@ -149,6 +149,15 @@ class $PokemonEntriesTable extends PokemonEntries
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _sha1Meta = const VerificationMeta('sha1');
+  @override
+  late final GeneratedColumn<String> sha1 = GeneratedColumn<String>(
+    'sha1',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -164,6 +173,7 @@ class $PokemonEntriesTable extends PokemonEntries
     shinyArtworkUrl,
     shinySpriteUrl,
     detailFetchedAt,
+    sha1,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -273,6 +283,12 @@ class $PokemonEntriesTable extends PokemonEntries
         ),
       );
     }
+    if (data.containsKey('sha1')) {
+      context.handle(
+        _sha1Meta,
+        sha1.isAcceptableOrUnknown(data['sha1']!, _sha1Meta),
+      );
+    }
     return context;
   }
 
@@ -334,6 +350,10 @@ class $PokemonEntriesTable extends PokemonEntries
         DriftSqlType.dateTime,
         data['${effectivePrefix}detail_fetched_at'],
       ),
+      sha1: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha1'],
+      ),
     );
   }
 
@@ -371,6 +391,10 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
   /// Cuándo se guardó el detalle por última vez (v2). Nulo si nunca se abrió
   /// la ficha: entonces solo están los campos del catálogo.
   final DateTime? detailFetchedAt;
+
+  /// Huella sha1 de los datos del catálogo tal como los escribió la app (v5,
+  /// OF-19). Nula en filas guardadas antes; la primera revisión la calcula.
+  final String? sha1;
   const PokemonRow({
     required this.id,
     required this.name,
@@ -385,6 +409,7 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     this.shinyArtworkUrl,
     this.shinySpriteUrl,
     this.detailFetchedAt,
+    this.sha1,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -417,6 +442,9 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     }
     if (!nullToAbsent || detailFetchedAt != null) {
       map['detail_fetched_at'] = Variable<DateTime>(detailFetchedAt);
+    }
+    if (!nullToAbsent || sha1 != null) {
+      map['sha1'] = Variable<String>(sha1);
     }
     return map;
   }
@@ -452,6 +480,7 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       detailFetchedAt: detailFetchedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(detailFetchedAt),
+      sha1: sha1 == null && nullToAbsent ? const Value.absent() : Value(sha1),
     );
   }
 
@@ -474,6 +503,7 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       shinyArtworkUrl: serializer.fromJson<String?>(json['shinyArtworkUrl']),
       shinySpriteUrl: serializer.fromJson<String?>(json['shinySpriteUrl']),
       detailFetchedAt: serializer.fromJson<DateTime?>(json['detailFetchedAt']),
+      sha1: serializer.fromJson<String?>(json['sha1']),
     );
   }
   @override
@@ -493,6 +523,7 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       'shinyArtworkUrl': serializer.toJson<String?>(shinyArtworkUrl),
       'shinySpriteUrl': serializer.toJson<String?>(shinySpriteUrl),
       'detailFetchedAt': serializer.toJson<DateTime?>(detailFetchedAt),
+      'sha1': serializer.toJson<String?>(sha1),
     };
   }
 
@@ -510,6 +541,7 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     Value<String?> shinyArtworkUrl = const Value.absent(),
     Value<String?> shinySpriteUrl = const Value.absent(),
     Value<DateTime?> detailFetchedAt = const Value.absent(),
+    Value<String?> sha1 = const Value.absent(),
   }) => PokemonRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -532,6 +564,7 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     detailFetchedAt: detailFetchedAt.present
         ? detailFetchedAt.value
         : this.detailFetchedAt,
+    sha1: sha1.present ? sha1.value : this.sha1,
   );
   PokemonRow copyWithCompanion(PokemonEntriesCompanion data) {
     return PokemonRow(
@@ -560,6 +593,7 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       detailFetchedAt: data.detailFetchedAt.present
           ? data.detailFetchedAt.value
           : this.detailFetchedAt,
+      sha1: data.sha1.present ? data.sha1.value : this.sha1,
     );
   }
 
@@ -578,7 +612,8 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
           ..write('weight: $weight, ')
           ..write('shinyArtworkUrl: $shinyArtworkUrl, ')
           ..write('shinySpriteUrl: $shinySpriteUrl, ')
-          ..write('detailFetchedAt: $detailFetchedAt')
+          ..write('detailFetchedAt: $detailFetchedAt, ')
+          ..write('sha1: $sha1')
           ..write(')'))
         .toString();
   }
@@ -598,6 +633,7 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     shinyArtworkUrl,
     shinySpriteUrl,
     detailFetchedAt,
+    sha1,
   );
   @override
   bool operator ==(Object other) =>
@@ -615,7 +651,8 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
           other.weight == this.weight &&
           other.shinyArtworkUrl == this.shinyArtworkUrl &&
           other.shinySpriteUrl == this.shinySpriteUrl &&
-          other.detailFetchedAt == this.detailFetchedAt);
+          other.detailFetchedAt == this.detailFetchedAt &&
+          other.sha1 == this.sha1);
 }
 
 class PokemonEntriesCompanion extends UpdateCompanion<PokemonRow> {
@@ -632,6 +669,7 @@ class PokemonEntriesCompanion extends UpdateCompanion<PokemonRow> {
   final Value<String?> shinyArtworkUrl;
   final Value<String?> shinySpriteUrl;
   final Value<DateTime?> detailFetchedAt;
+  final Value<String?> sha1;
   const PokemonEntriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -646,6 +684,7 @@ class PokemonEntriesCompanion extends UpdateCompanion<PokemonRow> {
     this.shinyArtworkUrl = const Value.absent(),
     this.shinySpriteUrl = const Value.absent(),
     this.detailFetchedAt = const Value.absent(),
+    this.sha1 = const Value.absent(),
   });
   PokemonEntriesCompanion.insert({
     this.id = const Value.absent(),
@@ -661,6 +700,7 @@ class PokemonEntriesCompanion extends UpdateCompanion<PokemonRow> {
     this.shinyArtworkUrl = const Value.absent(),
     this.shinySpriteUrl = const Value.absent(),
     this.detailFetchedAt = const Value.absent(),
+    this.sha1 = const Value.absent(),
   }) : name = Value(name),
        dexNumber = Value(dexNumber),
        generationId = Value(generationId);
@@ -678,6 +718,7 @@ class PokemonEntriesCompanion extends UpdateCompanion<PokemonRow> {
     Expression<String>? shinyArtworkUrl,
     Expression<String>? shinySpriteUrl,
     Expression<DateTime>? detailFetchedAt,
+    Expression<String>? sha1,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -693,6 +734,7 @@ class PokemonEntriesCompanion extends UpdateCompanion<PokemonRow> {
       if (shinyArtworkUrl != null) 'shiny_artwork_url': shinyArtworkUrl,
       if (shinySpriteUrl != null) 'shiny_sprite_url': shinySpriteUrl,
       if (detailFetchedAt != null) 'detail_fetched_at': detailFetchedAt,
+      if (sha1 != null) 'sha1': sha1,
     });
   }
 
@@ -710,6 +752,7 @@ class PokemonEntriesCompanion extends UpdateCompanion<PokemonRow> {
     Value<String?>? shinyArtworkUrl,
     Value<String?>? shinySpriteUrl,
     Value<DateTime?>? detailFetchedAt,
+    Value<String?>? sha1,
   }) {
     return PokemonEntriesCompanion(
       id: id ?? this.id,
@@ -725,6 +768,7 @@ class PokemonEntriesCompanion extends UpdateCompanion<PokemonRow> {
       shinyArtworkUrl: shinyArtworkUrl ?? this.shinyArtworkUrl,
       shinySpriteUrl: shinySpriteUrl ?? this.shinySpriteUrl,
       detailFetchedAt: detailFetchedAt ?? this.detailFetchedAt,
+      sha1: sha1 ?? this.sha1,
     );
   }
 
@@ -770,6 +814,9 @@ class PokemonEntriesCompanion extends UpdateCompanion<PokemonRow> {
     if (detailFetchedAt.present) {
       map['detail_fetched_at'] = Variable<DateTime>(detailFetchedAt.value);
     }
+    if (sha1.present) {
+      map['sha1'] = Variable<String>(sha1.value);
+    }
     return map;
   }
 
@@ -788,7 +835,8 @@ class PokemonEntriesCompanion extends UpdateCompanion<PokemonRow> {
           ..write('weight: $weight, ')
           ..write('shinyArtworkUrl: $shinyArtworkUrl, ')
           ..write('shinySpriteUrl: $shinySpriteUrl, ')
-          ..write('detailFetchedAt: $detailFetchedAt')
+          ..write('detailFetchedAt: $detailFetchedAt, ')
+          ..write('sha1: $sha1')
           ..write(')'))
         .toString();
   }
@@ -5858,6 +5906,17 @@ class $PokemonFormEntriesTable extends PokemonFormEntries
       'CHECK ("is_battle_only" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _spriteUrlMeta = const VerificationMeta(
+    'spriteUrl',
+  );
+  @override
+  late final GeneratedColumn<String> spriteUrl = GeneratedColumn<String>(
+    'sprite_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sortOrderMeta = const VerificationMeta(
     'sortOrder',
   );
@@ -5878,6 +5937,7 @@ class $PokemonFormEntriesTable extends PokemonFormEntries
     isDefault,
     isMega,
     isBattleOnly,
+    spriteUrl,
     sortOrder,
   ];
   @override
@@ -5944,6 +6004,12 @@ class $PokemonFormEntriesTable extends PokemonFormEntries
     } else if (isInserting) {
       context.missing(_isBattleOnlyMeta);
     }
+    if (data.containsKey('sprite_url')) {
+      context.handle(
+        _spriteUrlMeta,
+        spriteUrl.isAcceptableOrUnknown(data['sprite_url']!, _spriteUrlMeta),
+      );
+    }
     if (data.containsKey('sort_order')) {
       context.handle(
         _sortOrderMeta,
@@ -5989,6 +6055,10 @@ class $PokemonFormEntriesTable extends PokemonFormEntries
         DriftSqlType.bool,
         data['${effectivePrefix}is_battle_only'],
       )!,
+      spriteUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sprite_url'],
+      ),
       sortOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
@@ -6013,6 +6083,9 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
   final bool isMega;
   final bool isBattleOnly;
 
+  /// Imagen de la forma (v4). Nula si PokeAPI no la tiene.
+  final String? spriteUrl;
+
   /// Posición en la lista de formas, tal como llega de PokeAPI.
   final int sortOrder;
   const PokemonFormRow({
@@ -6023,6 +6096,7 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
     required this.isDefault,
     required this.isMega,
     required this.isBattleOnly,
+    this.spriteUrl,
     required this.sortOrder,
   });
   @override
@@ -6037,6 +6111,9 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
     map['is_default'] = Variable<bool>(isDefault);
     map['is_mega'] = Variable<bool>(isMega);
     map['is_battle_only'] = Variable<bool>(isBattleOnly);
+    if (!nullToAbsent || spriteUrl != null) {
+      map['sprite_url'] = Variable<String>(spriteUrl);
+    }
     map['sort_order'] = Variable<int>(sortOrder);
     return map;
   }
@@ -6052,6 +6129,9 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
       isDefault: Value(isDefault),
       isMega: Value(isMega),
       isBattleOnly: Value(isBattleOnly),
+      spriteUrl: spriteUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spriteUrl),
       sortOrder: Value(sortOrder),
     );
   }
@@ -6069,6 +6149,7 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
       isDefault: serializer.fromJson<bool>(json['isDefault']),
       isMega: serializer.fromJson<bool>(json['isMega']),
       isBattleOnly: serializer.fromJson<bool>(json['isBattleOnly']),
+      spriteUrl: serializer.fromJson<String?>(json['spriteUrl']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
     );
   }
@@ -6083,6 +6164,7 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
       'isDefault': serializer.toJson<bool>(isDefault),
       'isMega': serializer.toJson<bool>(isMega),
       'isBattleOnly': serializer.toJson<bool>(isBattleOnly),
+      'spriteUrl': serializer.toJson<String?>(spriteUrl),
       'sortOrder': serializer.toJson<int>(sortOrder),
     };
   }
@@ -6095,6 +6177,7 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
     bool? isDefault,
     bool? isMega,
     bool? isBattleOnly,
+    Value<String?> spriteUrl = const Value.absent(),
     int? sortOrder,
   }) => PokemonFormRow(
     id: id ?? this.id,
@@ -6104,6 +6187,7 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
     isDefault: isDefault ?? this.isDefault,
     isMega: isMega ?? this.isMega,
     isBattleOnly: isBattleOnly ?? this.isBattleOnly,
+    spriteUrl: spriteUrl.present ? spriteUrl.value : this.spriteUrl,
     sortOrder: sortOrder ?? this.sortOrder,
   );
   PokemonFormRow copyWithCompanion(PokemonFormEntriesCompanion data) {
@@ -6117,6 +6201,7 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
       isBattleOnly: data.isBattleOnly.present
           ? data.isBattleOnly.value
           : this.isBattleOnly,
+      spriteUrl: data.spriteUrl.present ? data.spriteUrl.value : this.spriteUrl,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
     );
   }
@@ -6131,6 +6216,7 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
           ..write('isDefault: $isDefault, ')
           ..write('isMega: $isMega, ')
           ..write('isBattleOnly: $isBattleOnly, ')
+          ..write('spriteUrl: $spriteUrl, ')
           ..write('sortOrder: $sortOrder')
           ..write(')'))
         .toString();
@@ -6145,6 +6231,7 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
     isDefault,
     isMega,
     isBattleOnly,
+    spriteUrl,
     sortOrder,
   );
   @override
@@ -6158,6 +6245,7 @@ class PokemonFormRow extends DataClass implements Insertable<PokemonFormRow> {
           other.isDefault == this.isDefault &&
           other.isMega == this.isMega &&
           other.isBattleOnly == this.isBattleOnly &&
+          other.spriteUrl == this.spriteUrl &&
           other.sortOrder == this.sortOrder);
 }
 
@@ -6169,6 +6257,7 @@ class PokemonFormEntriesCompanion extends UpdateCompanion<PokemonFormRow> {
   final Value<bool> isDefault;
   final Value<bool> isMega;
   final Value<bool> isBattleOnly;
+  final Value<String?> spriteUrl;
   final Value<int> sortOrder;
   const PokemonFormEntriesCompanion({
     this.id = const Value.absent(),
@@ -6178,6 +6267,7 @@ class PokemonFormEntriesCompanion extends UpdateCompanion<PokemonFormRow> {
     this.isDefault = const Value.absent(),
     this.isMega = const Value.absent(),
     this.isBattleOnly = const Value.absent(),
+    this.spriteUrl = const Value.absent(),
     this.sortOrder = const Value.absent(),
   });
   PokemonFormEntriesCompanion.insert({
@@ -6188,6 +6278,7 @@ class PokemonFormEntriesCompanion extends UpdateCompanion<PokemonFormRow> {
     required bool isDefault,
     required bool isMega,
     required bool isBattleOnly,
+    this.spriteUrl = const Value.absent(),
     required int sortOrder,
   }) : pokemonId = Value(pokemonId),
        name = Value(name),
@@ -6203,6 +6294,7 @@ class PokemonFormEntriesCompanion extends UpdateCompanion<PokemonFormRow> {
     Expression<bool>? isDefault,
     Expression<bool>? isMega,
     Expression<bool>? isBattleOnly,
+    Expression<String>? spriteUrl,
     Expression<int>? sortOrder,
   }) {
     return RawValuesInsertable({
@@ -6213,6 +6305,7 @@ class PokemonFormEntriesCompanion extends UpdateCompanion<PokemonFormRow> {
       if (isDefault != null) 'is_default': isDefault,
       if (isMega != null) 'is_mega': isMega,
       if (isBattleOnly != null) 'is_battle_only': isBattleOnly,
+      if (spriteUrl != null) 'sprite_url': spriteUrl,
       if (sortOrder != null) 'sort_order': sortOrder,
     });
   }
@@ -6225,6 +6318,7 @@ class PokemonFormEntriesCompanion extends UpdateCompanion<PokemonFormRow> {
     Value<bool>? isDefault,
     Value<bool>? isMega,
     Value<bool>? isBattleOnly,
+    Value<String?>? spriteUrl,
     Value<int>? sortOrder,
   }) {
     return PokemonFormEntriesCompanion(
@@ -6235,6 +6329,7 @@ class PokemonFormEntriesCompanion extends UpdateCompanion<PokemonFormRow> {
       isDefault: isDefault ?? this.isDefault,
       isMega: isMega ?? this.isMega,
       isBattleOnly: isBattleOnly ?? this.isBattleOnly,
+      spriteUrl: spriteUrl ?? this.spriteUrl,
       sortOrder: sortOrder ?? this.sortOrder,
     );
   }
@@ -6263,6 +6358,9 @@ class PokemonFormEntriesCompanion extends UpdateCompanion<PokemonFormRow> {
     if (isBattleOnly.present) {
       map['is_battle_only'] = Variable<bool>(isBattleOnly.value);
     }
+    if (spriteUrl.present) {
+      map['sprite_url'] = Variable<String>(spriteUrl.value);
+    }
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
@@ -6279,6 +6377,7 @@ class PokemonFormEntriesCompanion extends UpdateCompanion<PokemonFormRow> {
           ..write('isDefault: $isDefault, ')
           ..write('isMega: $isMega, ')
           ..write('isBattleOnly: $isBattleOnly, ')
+          ..write('spriteUrl: $spriteUrl, ')
           ..write('sortOrder: $sortOrder')
           ..write(')'))
         .toString();
@@ -7689,6 +7788,7 @@ typedef $$PokemonEntriesTableCreateCompanionBuilder =
       Value<String?> shinyArtworkUrl,
       Value<String?> shinySpriteUrl,
       Value<DateTime?> detailFetchedAt,
+      Value<String?> sha1,
     });
 typedef $$PokemonEntriesTableUpdateCompanionBuilder =
     PokemonEntriesCompanion Function({
@@ -7705,6 +7805,7 @@ typedef $$PokemonEntriesTableUpdateCompanionBuilder =
       Value<String?> shinyArtworkUrl,
       Value<String?> shinySpriteUrl,
       Value<DateTime?> detailFetchedAt,
+      Value<String?> sha1,
     });
 
 final class $$PokemonEntriesTableReferences
@@ -7916,6 +8017,11 @@ class $$PokemonEntriesTableFilterComposer
 
   ColumnFilters<DateTime> get detailFetchedAt => $composableBuilder(
     column: $table.detailFetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha1 => $composableBuilder(
+    column: $table.sha1,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8144,6 +8250,11 @@ class $$PokemonEntriesTableOrderingComposer
     column: $table.detailFetchedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sha1 => $composableBuilder(
+    column: $table.sha1,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PokemonEntriesTableAnnotationComposer
@@ -8205,6 +8316,9 @@ class $$PokemonEntriesTableAnnotationComposer
     column: $table.detailFetchedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get sha1 =>
+      $composableBuilder(column: $table.sha1, builder: (column) => column);
 
   Expression<T> pokemonTypeEntriesRefs<T extends Object>(
     Expression<T> Function($$PokemonTypeEntriesTableAnnotationComposer a) f,
@@ -8412,6 +8526,7 @@ class $$PokemonEntriesTableTableManager
                 Value<String?> shinyArtworkUrl = const Value.absent(),
                 Value<String?> shinySpriteUrl = const Value.absent(),
                 Value<DateTime?> detailFetchedAt = const Value.absent(),
+                Value<String?> sha1 = const Value.absent(),
               }) => PokemonEntriesCompanion(
                 id: id,
                 name: name,
@@ -8426,6 +8541,7 @@ class $$PokemonEntriesTableTableManager
                 shinyArtworkUrl: shinyArtworkUrl,
                 shinySpriteUrl: shinySpriteUrl,
                 detailFetchedAt: detailFetchedAt,
+                sha1: sha1,
               ),
           createCompanionCallback:
               ({
@@ -8442,6 +8558,7 @@ class $$PokemonEntriesTableTableManager
                 Value<String?> shinyArtworkUrl = const Value.absent(),
                 Value<String?> shinySpriteUrl = const Value.absent(),
                 Value<DateTime?> detailFetchedAt = const Value.absent(),
+                Value<String?> sha1 = const Value.absent(),
               }) => PokemonEntriesCompanion.insert(
                 id: id,
                 name: name,
@@ -8456,6 +8573,7 @@ class $$PokemonEntriesTableTableManager
                 shinyArtworkUrl: shinyArtworkUrl,
                 shinySpriteUrl: shinySpriteUrl,
                 detailFetchedAt: detailFetchedAt,
+                sha1: sha1,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -14025,6 +14143,7 @@ typedef $$PokemonFormEntriesTableCreateCompanionBuilder =
       required bool isDefault,
       required bool isMega,
       required bool isBattleOnly,
+      Value<String?> spriteUrl,
       required int sortOrder,
     });
 typedef $$PokemonFormEntriesTableUpdateCompanionBuilder =
@@ -14036,6 +14155,7 @@ typedef $$PokemonFormEntriesTableUpdateCompanionBuilder =
       Value<bool> isDefault,
       Value<bool> isMega,
       Value<bool> isBattleOnly,
+      Value<String?> spriteUrl,
       Value<int> sortOrder,
     });
 
@@ -14109,6 +14229,11 @@ class $$PokemonFormEntriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get spriteUrl => $composableBuilder(
+    column: $table.spriteUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
@@ -14177,6 +14302,11 @@ class $$PokemonFormEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get spriteUrl => $composableBuilder(
+    column: $table.spriteUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
@@ -14234,6 +14364,9 @@ class $$PokemonFormEntriesTableAnnotationComposer
     column: $table.isBattleOnly,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get spriteUrl =>
+      $composableBuilder(column: $table.spriteUrl, builder: (column) => column);
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
@@ -14302,6 +14435,7 @@ class $$PokemonFormEntriesTableTableManager
                 Value<bool> isDefault = const Value.absent(),
                 Value<bool> isMega = const Value.absent(),
                 Value<bool> isBattleOnly = const Value.absent(),
+                Value<String?> spriteUrl = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
               }) => PokemonFormEntriesCompanion(
                 id: id,
@@ -14311,6 +14445,7 @@ class $$PokemonFormEntriesTableTableManager
                 isDefault: isDefault,
                 isMega: isMega,
                 isBattleOnly: isBattleOnly,
+                spriteUrl: spriteUrl,
                 sortOrder: sortOrder,
               ),
           createCompanionCallback:
@@ -14322,6 +14457,7 @@ class $$PokemonFormEntriesTableTableManager
                 required bool isDefault,
                 required bool isMega,
                 required bool isBattleOnly,
+                Value<String?> spriteUrl = const Value.absent(),
                 required int sortOrder,
               }) => PokemonFormEntriesCompanion.insert(
                 id: id,
@@ -14331,6 +14467,7 @@ class $$PokemonFormEntriesTableTableManager
                 isDefault: isDefault,
                 isMega: isMega,
                 isBattleOnly: isBattleOnly,
+                spriteUrl: spriteUrl,
                 sortOrder: sortOrder,
               ),
           withReferenceMapper: (p0) => p0
