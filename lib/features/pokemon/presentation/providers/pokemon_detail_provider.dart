@@ -22,3 +22,17 @@ final pokemonDetailProvider = StreamProvider.autoDispose
       (ref, id) => ref.watch(pokemonRepositoryProvider).watchPokemonDetail(id),
       retry: (_, _) => null,
     );
+
+/// Cómo terminó la descarga de la ficha al abrirla: error si no se pudo
+/// bajar (por ejemplo, sin red).
+///
+/// Va aparte de [pokemonDetailProvider] porque ahí el error no dura: la
+/// siguiente lectura de la base (los datos del catálogo) lo reemplaza. El
+/// repositorio comparte la descarga en curso, así que esto no la repite; si
+/// la ficha guardada es reciente, termina enseguida sin pedir nada.
+final pokemonDetailDownloadProvider = FutureProvider.autoDispose
+    .family<void, int>(
+      (ref, id) =>
+          ref.watch(pokemonRepositoryProvider).refreshPokemonDetail(id),
+      retry: (_, _) => null,
+    );

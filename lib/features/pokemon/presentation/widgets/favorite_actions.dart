@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../data/favorites_providers.dart';
 import '../../domain/failures/failure.dart';
 import 'catalog_states.dart';
@@ -17,7 +21,10 @@ Future<void> toggleFavorite(
   required String name,
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final l10n = context.l10n;
   final label = displayPokemonName(name);
+  // Microinteracción (RF-COM-03): un toque corto al marcar o quitar.
+  unawaited(HapticFeedback.selectionClick());
   try {
     final added = await ref
         .read(favoritesRepositoryProvider)
@@ -28,8 +35,8 @@ Future<void> toggleFavorite(
         SnackBar(
           content: Text(
             added
-                ? '$label agregado a favoritos'
-                : '$label quitado de favoritos',
+                ? l10n.addedToFavorites(label)
+                : l10n.removedFromFavorites(label),
           ),
           duration: const Duration(seconds: 2),
         ),
@@ -37,6 +44,6 @@ Future<void> toggleFavorite(
   } on Failure catch (failure) {
     messenger
       ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(failureMessage(failure))));
+      ..showSnackBar(SnackBar(content: Text(failureMessage(failure, l10n))));
   }
 }

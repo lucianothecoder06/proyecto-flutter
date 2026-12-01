@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/settings/ajustes_page.dart';
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/catalog_query.dart';
 import '../../domain/entities/pokemon.dart';
 import '../pokemon_routes.dart';
@@ -39,21 +40,36 @@ class CatalogPage extends ConsumerWidget {
         ref.watch(syncStatusProvider).value?.isIncomplete ?? true;
 
     void retrySync() => ref.invalidate(catalogSyncProvider);
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
-          children: [DataStatusIcon(), SizedBox(width: 4), Text('Pokédex')],
+          children: [
+            const DataStatusIcon(),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Semantics(
+                header: true,
+                child: Text(l10n.appTitle, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ],
         ),
         actions: [
           IconButton(
-            tooltip: 'Favoritos',
+            tooltip: l10n.favorites,
             icon: const Icon(Icons.star_rounded),
             onPressed: () => context.push(PokemonRoutes.favorites),
           ),
           IconButton(
-            tooltip: 'Ajustes',
+            tooltip: l10n.trivia,
+            icon: const Icon(Icons.quiz_outlined),
+            onPressed: () => context.push(PokemonRoutes.trivia),
+          ),
+          IconButton(
+            tooltip: l10n.settings,
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => context.push(ajustesRoute),
           ),
@@ -63,8 +79,8 @@ class CatalogPage extends ConsumerWidget {
         AsyncData(:final value) when value.isEmpty => switch (sync) {
           // Al reintentar, Riverpod conserva el error anterior mientras
           // recarga; la recarga manda para que el error no se quede pegado.
-          AsyncValue(isLoading: true) => const CatalogLoading(
-            message: 'Descargando el catálogo…',
+          AsyncValue(isLoading: true) => CatalogLoading(
+            message: l10n.catalogDownloading,
           ),
           AsyncError(:final error) => CatalogError(
             error: error,
@@ -83,7 +99,13 @@ class CatalogPage extends ConsumerWidget {
                 onRetry: retrySync,
                 isIncomplete: isIncomplete,
               ),
-            Expanded(child: _CatalogBody(fullCatalog: value)),
+            Expanded(
+              child: _CatalogBody(
+                fullCatalog: value,
+                // El aviso de error ya dice que el catálogo está incompleto.
+                showPartialNotice: sync is! AsyncError || sync.isLoading,
+              ),
+            ),
           ],
         ),
         AsyncError(:final error, isLoading: false) => CatalogError(
@@ -97,11 +119,20 @@ class CatalogPage extends ConsumerWidget {
 }
 
 /// Elige entre el catálogo completo y el filtrado, y pinta el aviso de
-/// catálogo parcial cuando hay filtros (RF-FIL-05 · PA-05).
+/// catálogo parcial (RF-FIL-05 · PA-05) en cuanto hay búsqueda, filtros u
+/// otro orden: con el catálogo a medias pueden faltar resultados, y el
+/// primero de un orden (por ejemplo el mayor total base) puede no estar
+/// descargado todavía.
 class _CatalogBody extends ConsumerWidget {
-  const _CatalogBody({required this.fullCatalog});
+  const _CatalogBody({
+    required this.fullCatalog,
+    required this.showPartialNotice,
+  });
 
   final List<Pokemon> fullCatalog;
+
+  /// `false` si otro aviso (el de error de descarga) ya lo cuenta.
+  final bool showPartialNotice;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -111,9 +142,7 @@ class _CatalogBody extends ConsumerWidget {
     }
 
     final filtered = ref.watch(filteredCatalogProvider);
-    final completeness = query.hasFilters
-        ? ref.watch(catalogCompletenessProvider).value
-        : null;
+    final completeness = ref.watch(catalogCompletenessProvider).value;
     final partial = completeness != null && !completeness.isComplete;
 
     final Widget list = switch (filtered) {
@@ -133,7 +162,11 @@ class _CatalogBody extends ConsumerWidget {
 
     return Column(
       children: [
-        if (partial) _PartialCatalogNotice(missing: completeness.missingCount),
+        if (partial && showPartialNotice)
+          _PartialCatalogNotice(
+            missing: completeness.missingCount,
+            filtering: query.hasFilters,
+          ),
         Expanded(child: list),
       ],
     );
@@ -181,20 +214,31 @@ class _NoResults extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.search_off, size: 64, color: theme.colorScheme.outline),
+            ExcludeSemantics(
+              child: Icon(
+                Icons.search_off,
+                size: 64,
+                color: theme.colorScheme.outline,
+              ),
+            ),
             const SizedBox(height: 16),
-            Text('Sin resultados', style: theme.textTheme.titleMedium),
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.noResultsTitle,
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
             const SizedBox(height: 8),
             Text(
-              partial
-                  ? 'Ningún Pokémon guardado coincide. El catálogo aún se está descargando, así que puede aparecer más tarde.'
-                  : 'Ningún Pokémon coincide con la búsqueda y los filtros.',
+              partial ? l10n.noResultsPartial : l10n.noResults,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium,
             ),
@@ -204,7 +248,7 @@ class _NoResults extends ConsumerWidget {
                 ref.read(catalogQueryProvider.notifier).clearFilters(),
               ),
               icon: const Icon(Icons.filter_alt_off),
-              label: const Text('Limpiar filtros'),
+              label: Text(l10n.clearFilters),
             ),
           ],
         ),
@@ -214,27 +258,42 @@ class _NoResults extends ConsumerWidget {
 }
 
 class _PartialCatalogNotice extends StatelessWidget {
-  const _PartialCatalogNotice({required this.missing});
+  const _PartialCatalogNotice({required this.missing, required this.filtering});
 
   final int? missing;
+
+  /// Con búsqueda o filtros pueden faltar resultados; solo con otro orden,
+  /// lo que falta es parte de la lista ordenada.
+  final bool filtering;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final count = missing;
+    final text = count == null || count == 0
+        ? (filtering
+              ? l10n.partialDownloadingFiltering
+              : l10n.partialDownloadingSorting)
+        : (filtering
+              ? l10n.partialMissingFiltering(count)
+              : l10n.partialMissingSorting(count));
     return Material(
       color: colors.secondaryContainer,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
-            Icon(Icons.info_outline, color: colors.onSecondaryContainer),
+            ExcludeSemantics(
+              child: Icon(
+                Icons.info_outline,
+                color: colors.onSecondaryContainer,
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                count == null || count == 0
-                    ? 'El catálogo aún se está descargando: puede que falten resultados.'
-                    : 'Faltan $count Pokémon por descargar: puede que falten resultados.',
+                text,
                 style: TextStyle(color: colors.onSecondaryContainer),
               ),
             ),

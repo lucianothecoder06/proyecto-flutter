@@ -7,6 +7,11 @@ abstract final class PokemonRoutes {
   /// Patrón de la ficha para `GoRoute`.
   static const detailPattern = '/pokemon/:id';
 
+  /// Trivia (RF-TRV): inicio, partida y ranking.
+  static const trivia = '/trivia';
+  static const triviaPlay = '/trivia/jugar';
+  static const triviaRanking = '/trivia/ranking';
+
   /// Ruta de la ficha de [id] (RF-DET).
   static String detail(int id) => '/pokemon/$id';
 }

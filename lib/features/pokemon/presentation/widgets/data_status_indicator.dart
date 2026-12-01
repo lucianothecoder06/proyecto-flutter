@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/connectivity/connectivity_providers.dart';
+import '../../../../l10n/l10n.dart';
 import '../providers/data_status_provider.dart';
 
 /// Indicador global (IND-01): vive en el `AppShell`, encima de todas las
@@ -22,19 +23,23 @@ class DataStatusIndicator extends ConsumerWidget {
     final now = DateTime.now();
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     final (icon, title, background, foreground) = indicatorVisuals(
       status.state,
       colors,
+      l10n,
     );
-    final detail = originAndValidity(status, now);
+    final detail = originAndValidity(status, now, l10n);
 
     return Semantics(
       container: true,
       liveRegion: true,
       label: '$title. $detail',
       excludeSemantics: true,
-      child: Material(
+      // El color cambia con un fundido corto en vez de saltar (IND-07).
+      child: AnimatedContainer(
+        duration: stateTransition,
         color: background,
         child: SafeArea(
           bottom: false,
@@ -42,7 +47,12 @@ class DataStatusIndicator extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Row(
               children: [
-                Icon(icon, size: 20, color: foreground),
+                _AnimatedStateIcon(
+                  state: status.state,
+                  icon: icon,
+                  size: 20,
+                  color: foreground,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -84,8 +94,9 @@ class DataStatusIcon extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(dataStatusProvider);
     final colors = Theme.of(context).colorScheme;
-    final (icon, title, _, _) = indicatorVisuals(status.state, colors);
-    final detail = originAndValidity(status, DateTime.now());
+    final l10n = context.l10n;
+    final (icon, title, _, _) = indicatorVisuals(status.state, colors, l10n);
+    final detail = originAndValidity(status, DateTime.now(), l10n);
     final color = switch (status.state) {
       IndicatorState.offline ||
       IndicatorState.serviceUnavailable => colors.error,
@@ -101,7 +112,7 @@ class DataStatusIcon extends ConsumerWidget {
       excludeSemantics: true,
       child: IconButton(
         tooltip: title,
-        icon: Icon(icon, color: color),
+        icon: _AnimatedStateIcon(state: status.state, icon: icon, color: color),
         onPressed: () => showModalBottomSheet<void>(
           context: context,
           showDragHandle: true,
@@ -120,12 +131,15 @@ class _DataStatusSheet extends ConsumerWidget {
     final status = ref.watch(dataStatusProvider);
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final (icon, title, background, foreground) = indicatorVisuals(
       status.state,
       colors,
+      l10n,
     );
     return SafeArea(
-      child: Padding(
+      // Con letra grande la hoja puede no caber: se desplaza.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -140,7 +154,7 @@ class _DataStatusSheet extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    Icon(icon, color: foreground),
+                    ExcludeSemantics(child: Icon(icon, color: foreground)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -153,7 +167,7 @@ class _DataStatusSheet extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            originAndValidity(status, DateTime.now()),
+                            originAndValidity(status, DateTime.now(), l10n),
                             style: text.bodyMedium?.copyWith(color: foreground),
                           ),
                         ],
@@ -168,7 +182,7 @@ class _DataStatusSheet extends ConsumerWidget {
               onPressed: () =>
                   unawaited(ref.read(connectivityMonitorProvider).refresh()),
               icon: const Icon(Icons.refresh),
-              label: const Text('Comprobar conexión ahora'),
+              label: Text(l10n.checkConnectionNow),
             ),
           ],
         ),
@@ -177,27 +191,54 @@ class _DataStatusSheet extends ConsumerWidget {
   }
 }
 
+/// Duración del fundido entre estados del indicador (IND-07).
+const stateTransition = Duration(milliseconds: 250);
+
+/// Icono del estado con un fundido al cambiar, en vez de un salto (IND-07).
+class _AnimatedStateIcon extends StatelessWidget {
+  const _AnimatedStateIcon({
+    required this.state,
+    required this.icon,
+    required this.color,
+    this.size,
+  });
+
+  final IndicatorState state;
+  final IconData icon;
+  final Color color;
+  final double? size;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: stateTransition,
+      child: Icon(icon, key: ValueKey(state), size: size, color: color),
+    );
+  }
+}
+
 /// Icono, texto y colores de cada estado, compartidos por el banner y el
-/// icono de la AppBar.
+/// icono de la AppBar. Sin [l10n], en español.
 (IconData, String, Color, Color) indicatorVisuals(
   IndicatorState state,
-  ColorScheme colors,
-) => switch (state) {
+  ColorScheme colors, [
+  AppLocalizations? l10n,
+]) => switch (state) {
   IndicatorState.checking => (
     Icons.cloud_queue,
-    'Comprobando conexión…',
+    (l10n ?? spanishStrings).statusChecking,
     colors.surfaceContainerHigh,
     colors.onSurfaceVariant,
   ),
   IndicatorState.syncing => (
     Icons.cloud_sync,
-    'Sincronizando con PokeAPI',
+    (l10n ?? spanishStrings).statusSyncing,
     colors.tertiaryContainer,
     colors.onTertiaryContainer,
   ),
   IndicatorState.online => (
     Icons.cloud_done,
-    'En línea',
+    (l10n ?? spanishStrings).statusOnline,
     // Neutro: cuando todo va bien el indicador no debe llamar la
     // atención; el color fuerte queda para «Sin conexión».
     colors.surfaceContainerHigh,
@@ -205,50 +246,64 @@ class _DataStatusSheet extends ConsumerWidget {
   ),
   IndicatorState.offline => (
     Icons.cloud_off,
-    'Sin conexión',
+    (l10n ?? spanishStrings).statusOffline,
     colors.errorContainer,
     colors.onErrorContainer,
   ),
+  // Distinto de «Sin conexión» (IND-03): aquí la red del teléfono va
+  // bien y lo que falla es PokeAPI, así que no se usa la nube tachada.
   IndicatorState.serviceUnavailable => (
-    Icons.cloud_off,
-    'PokeAPI no responde',
+    Icons.dns_outlined,
+    (l10n ?? spanishStrings).statusServiceUnavailable,
     colors.errorContainer,
     colors.onErrorContainer,
   ),
 };
 
 /// Línea de origen y vigencia (IND-05), por ejemplo
-/// «Datos del teléfono · actualizados hace 5 min».
-String originAndValidity(DataStatus status, DateTime now) {
+/// «Datos del teléfono · actualizados hace 5 min». Sin [l10n], en español.
+String originAndValidity(
+  DataStatus status,
+  DateTime now, [
+  AppLocalizations? l10n,
+]) {
+  final l = l10n ?? spanishStrings;
   final sync = status.sync;
   final hasData = sync.lastCompletedAt != null || sync.savedCount > 0;
 
   if (status.state == IndicatorState.syncing) {
     final total = sync.totalCount;
     return total == null
-        ? 'Descargando el catálogo de PokeAPI'
-        : 'Descargando de PokeAPI · ${sync.savedCount} de $total guardados';
+        ? l.statusDownloadingCatalog
+        : l.statusDownloadingProgress(sync.savedCount, total);
   }
+  // Con «Servicio no disponible» se dice qué falla, que el título solo no
+  // lo aclara: hay red, pero PokeAPI no contesta.
+  final cause = status.state == IndicatorState.serviceUnavailable
+      ? '${l.statusApiDown} · '
+      : '';
   if (!hasData) {
     return status.state == IndicatorState.offline ||
             status.state == IndicatorState.serviceUnavailable
-        ? 'Sin datos guardados todavía'
-        : 'El catálogo aún no se ha descargado';
+        ? '$cause${l.statusNoSavedData}'
+        : l.statusNotDownloaded;
   }
 
   final validity = switch (sync.lastCompletedAt) {
-    final at? => 'actualizados ${relativeTime(at, now)}',
-    null => 'catálogo incompleto',
+    final at? => l.statusUpdated(relativeTime(at, now, l)),
+    null => l.statusIncompleteCatalog,
   };
-  return 'Datos del teléfono · $validity';
+  return '$cause${l.statusPhoneData(validity)}';
 }
 
-/// «hace un momento», «hace 5 min», «hace 3 h», «hace 2 días»…
-String relativeTime(DateTime at, DateTime now) {
+/// «hace un momento», «hace 5 min», «hace 3 h», «hace 2 días»… (o «just
+/// now», «5 min ago»…). Sin [l10n], en español.
+String relativeTime(DateTime at, DateTime now, [AppLocalizations? l10n]) {
+  final l = l10n ?? spanishStrings;
   final diff = now.difference(at);
-  if (diff.inMinutes < 1) return 'hace un momento';
-  if (diff.inHours < 1) return 'hace ${diff.inMinutes} min';
-  if (diff.inDays < 1) return 'hace ${diff.inHours} h';
-  if (diff.inDays == 1) return 'ayer';
-  return 'hace ${diff.inDays} días';
+  if (diff.inMinutes < 1) return l.timeJustNow;
+  if (diff.inHours < 1) return l.timeMinutesAgo(diff.inMinutes);
+  if (diff.inDays < 1) return l.timeHoursAgo(diff.inHours);
+  if (diff.inDays == 1) return l.timeYesterday;
+  return l.timeDaysAgo(diff.inDays);
 }

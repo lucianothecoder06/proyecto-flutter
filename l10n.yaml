@@ -1,0 +1,7 @@
+# RF-COM-05: textos de la interfaz en español e inglés.
+# `flutter gen-l10n` (o cualquier `flutter run/test/build`) genera
+# lib/l10n/app_localizations*.dart a partir de estos ARB.
+arb-dir: lib/l10n
+template-arb-file: app_es.arb
+output-localization-file: app_localizations.dart
+output-dir: lib/l10n

@@ -124,8 +124,14 @@ void main() {
     await connectivity(tester, ConnectivityStatus.serviceUnavailable);
     await emit(tester, SyncStatus.never);
 
-    expect(find.text('PokeAPI no responde'), findsOneWidget);
-    expect(find.text('Sin datos guardados todavía'), findsOneWidget);
+    expect(find.text('Servicio no disponible'), findsOneWidget);
+    expect(
+      find.text('PokeAPI no responde · Sin datos guardados todavía'),
+      findsOneWidget,
+    );
+    // Icono propio: no se confunde con «Sin conexión» (IND-03).
+    expect(find.byIcon(Icons.dns_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off), findsNothing);
   });
 
   testWidgets('durante la descarga muestra el progreso', (tester) async {
@@ -135,8 +141,9 @@ void main() {
       tester,
       const SyncStatus(savedCount: 300, totalCount: 1351, isIncomplete: true),
     );
+    await tester.pump(DataStatusNotifier.syncShowDelay);
 
-    expect(find.text('Sincronizando con PokeAPI'), findsOneWidget);
+    expect(find.text('Sincronizando'), findsOneWidget);
     expect(
       find.text('Descargando de PokeAPI · 300 de 1351 guardados'),
       findsOneWidget,
@@ -154,6 +161,137 @@ void main() {
     await settle(tester);
 
     expect(monitor.refreshes, 1);
+  });
+
+  group('sin parpadeos (IND-07)', () {
+    testWidgets('una descarga corta no llega a mostrar «Sincronizando»', (
+      tester,
+    ) async {
+      await pumpIndicator(tester, syncing: true);
+      await connectivity(tester, ConnectivityStatus.online);
+      expect(find.text('En línea'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 300));
+      repository.completeSync();
+      await settle(tester);
+      await tester.pump(DataStatusNotifier.syncShowDelay);
+
+      expect(find.text('Sincronizando'), findsNothing);
+      expect(find.text('En línea'), findsOneWidget);
+    });
+
+    testWidgets('visible, «Sincronizando» dura al menos un segundo', (
+      tester,
+    ) async {
+      await pumpIndicator(tester, syncing: true);
+      await connectivity(tester, ConnectivityStatus.online);
+      await tester.pump(DataStatusNotifier.syncShowDelay);
+      expect(find.text('Sincronizando'), findsOneWidget);
+
+      repository.completeSync();
+      await settle(tester);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Sincronizando'), findsOneWidget);
+
+      await tester.pump(DataStatusNotifier.syncMinVisible);
+      expect(find.text('En línea'), findsOneWidget);
+    });
+
+    testWidgets('el cambio de icono es un fundido, no un salto', (
+      tester,
+    ) async {
+      await pumpIndicator(tester);
+      await connectivity(tester, ConnectivityStatus.online);
+      await tester.pump(stateTransition);
+
+      monitor.controller.add(ConnectivityStatus.offline);
+      await tester.pump();
+      await tester.pump(stateTransition ~/ 2);
+
+      // A mitad del fundido conviven los dos iconos.
+      expect(find.byIcon(Icons.cloud_done), findsOneWidget);
+      expect(find.byIcon(Icons.cloud_off), findsOneWidget);
+      await tester.pump(stateTransition);
+      expect(find.byIcon(Icons.cloud_done), findsNothing);
+    });
+  });
+
+  group('prioridad de estados (IND-03)', () {
+    test('sin red o sin servicio ganan a la descarga', () {
+      expect(
+        resolveIndicatorState(
+          syncing: true,
+          connectivity: ConnectivityStatus.offline,
+        ),
+        IndicatorState.offline,
+      );
+      expect(
+        resolveIndicatorState(
+          syncing: true,
+          connectivity: ConnectivityStatus.serviceUnavailable,
+        ),
+        IndicatorState.serviceUnavailable,
+      );
+      expect(
+        resolveIndicatorState(
+          syncing: true,
+          connectivity: ConnectivityStatus.online,
+        ),
+        IndicatorState.syncing,
+      );
+      expect(
+        resolveIndicatorState(syncing: true, connectivity: null),
+        IndicatorState.syncing,
+      );
+      expect(
+        resolveIndicatorState(syncing: false, connectivity: null),
+        IndicatorState.checking,
+      );
+    });
+
+    testWidgets('sin red no dice «Sincronizando» aunque haya reintentos', (
+      tester,
+    ) async {
+      await pumpIndicator(tester, syncing: true);
+      await connectivity(tester, ConnectivityStatus.offline);
+      await tester.pump(DataStatusNotifier.syncShowDelay * 4);
+
+      expect(find.text('Sin conexión'), findsOneWidget);
+      expect(find.text('Sincronizando'), findsNothing);
+    });
+  });
+
+  testWidgets(
+    'PA-12: API caída → «Servicio no disponible»; al volver retoma la '
+    'descarga y pasa por «Sincronizando» hasta «En línea»',
+    (tester) async {
+      await pumpIndicator(tester, syncing: true);
+      await connectivity(tester, ConnectivityStatus.serviceUnavailable);
+      repository.failSync(const NetworkFailure('Simulación: API caída'));
+      await settle(tester);
+      expect(find.text('Servicio no disponible'), findsOneWidget);
+      expect(repository.syncCalls, 1);
+
+      await connectivity(tester, ConnectivityStatus.online);
+      expect(repository.syncCalls, 2, reason: 'retoma la descarga sola');
+      await tester.pump(DataStatusNotifier.syncShowDelay);
+      expect(find.text('Sincronizando'), findsOneWidget);
+
+      repository.completeSync();
+      await settle(tester);
+      await tester.pump(DataStatusNotifier.syncMinVisible);
+      expect(find.text('En línea'), findsOneWidget);
+    },
+  );
+
+  testWidgets('con la descarga ya bien terminada, volver la red no la repite', (
+    tester,
+  ) async {
+    await pumpIndicator(tester);
+    await connectivity(tester, ConnectivityStatus.offline);
+    await connectivity(tester, ConnectivityStatus.online);
+
+    expect(repository.syncCalls, 1);
   });
 
   testWidgets('se lee como una sola etiqueta Semantics (IND-01)', (

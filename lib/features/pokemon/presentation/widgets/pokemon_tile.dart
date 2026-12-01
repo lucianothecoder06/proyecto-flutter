@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/pokemon.dart';
+import 'favorite_star.dart';
+import 'motion.dart';
 import 'pokemon_sprite.dart';
 import 'type_style.dart';
 
 /// Una fila del catálogo: sprite, nombre, tipos, número y, si se pasa
 /// [onToggleFavorite], la estrella de favorito (RF-FAV-01).
+///
+/// El sprite es el origen de la animación Hero hacia la ficha (RF-COM-02).
+/// Para el lector de pantalla la fila se lee de una vez («Bulbasaur, número
+/// 1, tipo Planta y Veneno») y la estrella queda como botón aparte con su
+/// propia etiqueta (RNF-ACC).
 class PokemonTile extends StatelessWidget {
   const PokemonTile({
     required this.pokemon,
@@ -32,42 +40,59 @@ class PokemonTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final name = displayPokemonName(pokemon.name);
+    final types = pokemon.types
+        .map((t) => TypeStyle.localizedName(t, l10n))
+        .join(l10n.typesJoiner);
     return ListTile(
       onTap: onTap,
-      leading: PokemonSprite(url: pokemon.spriteUrl),
-      title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Wrap(
-          spacing: 4,
-          children: [
-            for (final type in pokemon.types)
-              TypeBadge(type: type, dense: true),
-          ],
+      leading: ExcludeSemantics(
+        child: Hero(
+          tag: pokemonHeroTag(pokemon.id),
+          child: PokemonSprite(url: pokemon.spriteUrl),
+        ),
+      ),
+      title: Text(
+        name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        semanticsLabel: l10n.tileSemantics(name, pokemon.dexNumber, types),
+      ),
+      subtitle: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Wrap(
+            spacing: 4,
+            runSpacing: 2,
+            children: [
+              for (final type in pokemon.types)
+                TypeBadge(type: type, dense: true),
+            ],
+          ),
         ),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            dexLabel(pokemon.dexNumber),
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.outline,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          ExcludeSemantics(
+            child: Text(
+              dexLabel(pokemon.dexNumber),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           if (onToggleFavorite != null)
             IconButton(
               onPressed: onToggleFavorite,
               tooltip: isFavorite
-                  ? 'Quitar $name de favoritos'
-                  : 'Agregar $name a favoritos',
-              icon: Icon(
-                isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-                color: isFavorite
-                    ? const Color(0xFFF2B01E)
-                    : theme.colorScheme.outline,
+                  ? l10n.removeNamedFromFavorites(name)
+                  : l10n.addNamedToFavorites(name),
+              icon: FavoriteStarIcon(
+                isFavorite: isFavorite,
+                emptyColor: theme.colorScheme.onSurfaceVariant,
               ),
             ),
         ],

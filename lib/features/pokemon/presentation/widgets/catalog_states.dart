@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../domain/failures/failure.dart';
 
 /// Texto para el usuario según el tipo de [Failure]; nunca el mensaje
-/// técnico, que solo sirve para los logs.
-String failureMessage(Object error) => switch (error) {
-  NetworkFailure() => 'Revisa tu conexión a internet.',
-  ServerFailure() => 'PokeAPI no responde ahora mismo.',
-  ParsingFailure() => 'Llegaron datos con un formato inesperado.',
-  StorageFailure() => 'No se pudo acceder a la base de datos del teléfono.',
-  NotFoundFailure() => 'No se encontró lo que buscabas.',
-  UnexpectedFailure() || _ => 'Ocurrió un error inesperado.',
-};
+/// técnico, que solo sirve para los logs. Sin [l10n], en español.
+String failureMessage(Object error, [AppLocalizations? l10n]) {
+  final l = l10n ?? spanishStrings;
+  return switch (error) {
+    NetworkFailure() => l.failureNetwork,
+    ServerFailure() => l.failureServer,
+    ParsingFailure() => l.failureParsing,
+    StorageFailure() => l.failureStorage,
+    NotFoundFailure() => l.failureNotFound,
+    UnexpectedFailure() || _ => l.failureUnexpected,
+  };
+}
 
 /// Mientras llega la primera emisión del catálogo, o mientras se descarga
 /// la primera página con la base vacía.
@@ -41,10 +45,11 @@ class CatalogEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _CatalogMessage(
+    final l10n = context.l10n;
+    return _CatalogMessage(
       icon: Icons.catching_pokemon,
-      title: 'Aún no hay Pokémon',
-      message: 'PokeAPI no devolvió ningún Pokémon.',
+      title: l10n.catalogEmptyTitle,
+      message: l10n.catalogEmptyMessage,
     );
   }
 }
@@ -59,14 +64,15 @@ class CatalogError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return _CatalogMessage(
       icon: Icons.error_outline,
-      title: 'No se pudo cargar el catálogo',
-      message: failureMessage(error),
+      title: l10n.catalogErrorTitle,
+      message: failureMessage(error, l10n),
       action: FilledButton.icon(
         onPressed: onRetry,
         icon: const Icon(Icons.refresh),
-        label: const Text('Reintentar'),
+        label: Text(l10n.retry),
       ),
     );
   }
@@ -93,25 +99,65 @@ class CatalogSyncErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     return Material(
       color: colors.errorContainer,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-        child: Row(
-          children: [
-            Icon(Icons.cloud_off, color: colors.onErrorContainer),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                '${isIncomplete ? 'Catálogo incompleto.' : 'No se pudo actualizar el catálogo.'} '
-                '${failureMessage(error)}',
-                style: TextStyle(color: colors.onErrorContainer),
-              ),
-            ),
-            TextButton(onPressed: onRetry, child: const Text('Reintentar')),
-          ],
+        child: NoticeWithAction(
+          icon: Icons.cloud_off,
+          color: colors.onErrorContainer,
+          text:
+              '${isIncomplete ? l10n.catalogIncomplete : l10n.catalogUpdateFailed} '
+              '${failureMessage(error, l10n)}',
+          action: TextButton(onPressed: onRetry, child: Text(l10n.retry)),
         ),
       ),
+    );
+  }
+}
+
+/// Icono, texto y un botón en una fila. Con la letra grande (RNF-ACC, texto
+/// al 200 %) el botón baja debajo del texto: en la misma fila le dejaba una
+/// columna tan estrecha que el aviso crecía más que la pantalla.
+class NoticeWithAction extends StatelessWidget {
+  const NoticeWithAction({
+    required this.icon,
+    required this.text,
+    required this.action,
+    this.color,
+    super.key,
+  });
+
+  final IconData icon;
+  final String text;
+  final Widget action;
+
+  /// Color del icono y del texto.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = Row(
+      children: [
+        ExcludeSemantics(child: Icon(icon, color: color)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(text, style: TextStyle(color: color)),
+        ),
+      ],
+    );
+    if (MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
+      return Row(
+        children: [
+          Expanded(child: message),
+          action,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [message, action],
     );
   }
 }
@@ -138,12 +184,17 @@ class _CatalogMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 64, color: theme.colorScheme.outline),
+            ExcludeSemantics(
+              child: Icon(icon, size: 64, color: theme.colorScheme.outline),
+            ),
             const SizedBox(height: 16),
-            Text(
-              title,
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(height: 8),
             Text(

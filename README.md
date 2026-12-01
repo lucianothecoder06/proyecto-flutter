@@ -13,6 +13,8 @@ App de Flutter que muestra el catálogo completo de Pokémon desde la API GraphQ
 | Imágenes con caché en disco | `cached_network_image`, `flutter_cache_manager` |
 | Filtros y orden guardados | `shared_preferences` |
 | Detectar red | `connectivity_plus` |
+| Compartir texto e imagen | `share_plus` |
+| Español e inglés | `flutter_localizations` + `intl`, con archivos ARB |
 
 ## Arquitectura
 
@@ -74,7 +76,7 @@ Los providers observan streams de Drift. Cuando la sincronización guarda una p�
 
 ### Modelo de datos local
 
-Base `pokedex` (SQLite), esquema **v2**, con migraciones paso a paso generadas con `drift_dev make-migrations` y probadas en `test/drift/`.
+Base `pokedex` (SQLite), esquema **v3**, con migraciones paso a paso generadas con `drift_dev make-migrations` y probadas en `test/drift/`.
 
 | Tabla | Para qué |
 |---|---|
@@ -83,6 +85,7 @@ Base `pokedex` (SQLite), esquema **v2**, con migraciones paso a paso generadas c
 | `favorite` | Favoritos del usuario, con `created_at` para ordenarlos. Solo locales |
 | `sync_metadata` | Estado de la sincronización: `cursor_offset`, `total_count`, `started_at`, `completed_at` |
 | Tablas de la ficha | Stats, habilidades, movimientos por versión, especie, cadena evolutiva, grupos huevo y formas (se descargan bajo demanda) |
+| `trivia_result`, `trivia_answer`, `achievement` | Partidas, respuestas y logros de la trivia (v3). Solo locales |
 
 ### Pantallas y navegación
 
@@ -93,6 +96,9 @@ Todas las rutas viven dentro de un `ShellRoute`:
 | `/` | Catálogo con búsqueda, filtros por tipo y generación, y orden |
 | `/favoritos` | Favoritos en el orden en que se agregaron |
 | `/pokemon/:id` | Ficha: datos, stats, habilidades, evolución, variantes y movimientos |
+| `/trivia` | Trivia: inicio, partida (`/trivia/jugar`) y ranking (`/trivia/ranking`) |
+| `/ajustes` | Tema, idioma, volver a ver la introducción y «Simular API caída» |
+| `/bienvenida` | Introducción (sale sola la primera vez; después, desde Ajustes) |
 
 El catálogo cubre los estados **cargando**, **vacío** y **error con «Reintentar»**. Si la descarga falla pero ya hay datos guardados, se sigue mostrando la lista con un aviso encima, en lugar de tapar la pantalla.
 
@@ -115,7 +121,7 @@ Si se llama dos veces a la vez, la segunda llamada recibe el mismo `Future` (*si
 `RetryPolicy` reintenta solo los errores transitorios (tiempo agotado, 5xx, 429):
 
 - Espera 2 s, 4 s, 8 s y 16 s entre intentos, hasta 5 intentos y con un tope de 60 s.
-- Si la API responde **429 o 503 con `Retry-After`**, espera lo que indica la cabecera.
+- Si la API responde **429 con `Retry-After`**, espera lo que indica la cabecera (hasta 5 min; si pide más, no reintenta). Un 503 se reintenta con el backoff normal.
 - Los errores definitivos (por ejemplo, un 404 o una respuesta mal formada) no se reintentan.
 
 ### Ficha del Pokémon: bajo demanda
@@ -131,6 +137,30 @@ La ficha completa no se descarga con el catálogo. Se pide al abrirla y se guard
 - Los favoritos son solo locales y la sincronización nunca los borra.
 - Los filtros y el orden del catálogo se guardan en `shared_preferences` y se restauran al abrir la app.
 
+### Trivia «¿Quién es ese Pokémon?»
+
+Se juega solo con la base local, así que funciona sin red. Hace falta tener al menos **151 Pokémon** guardados; si no, «Jugar» queda deshabilitado y se explica por qué.
+
+- **Partida:** 10 siluetas con 4 opciones cada una, solo de formas por defecto y sin repetir la respuesta. Bajo la silueta hay una pista con el tipo y la generación.
+- **Tiempo límite:** 15 s por pregunta. Si se agota, cuenta como fallo.
+- **Puntos:** 100 por acierto, más un bono de hasta 50 que baja de forma lineal con el tiempo (acertar a los 3 s da 140). El máximo por partida es 1500.
+- **Idioma:** toda la trivia se juega en español o en inglés, según lo que se elija al empezar. Cada partida guarda su idioma.
+- **Ranking local:** las 10 mejores partidas, ordenadas por puntos, luego por aciertos y luego por la más antigua.
+
+Logros (los umbrales viven en `TriviaAchievementRules`):
+
+| Logro | Umbral |
+|---|---|
+| Primera partida | Terminar 1 partida. |
+| Ojo de halcón | 7 aciertos o más en una partida. |
+| Ronda perfecta | 10 de 10 en una partida. |
+| Relámpago | 5 aciertos en menos de 3 s cada uno, en una partida. |
+| Maestro Pokémon | 1200 puntos o más en una partida. |
+| Veterano | 10 partidas terminadas. |
+| Bilingüe | Al menos una partida en cada idioma. |
+
+Cada logro se desbloquea una sola vez y se anuncia al final de la partida que lo gana. Los bloqueados también se ven, con lo que falta para ganarlos.
+
 ### Indicador de conectividad
 
 `ConnectivityMonitor` (en `core/`) combina dos señales:
@@ -138,12 +168,88 @@ La ficha completa no se descarga con el catálogo. Se pide al abrirla y se guard
 - **Red del dispositivo**, con `connectivity_plus`.
 - **Health check contra PokeAPI**, porque tener Wi-Fi no garantiza que la API responda.
 
-El estado espera **1,5 s de antirrebote** antes de cambiar, para no parpadear, y se vuelve a comprobar cada 30 s. El indicador es global y muestra con ícono y texto si la app está en línea, sin conexión o si la API no responde, junto con el origen y la antigüedad de los datos. Al tocarlo se puede forzar una comprobación.
+El estado espera **1,5 s de antirrebote** antes de cambiar, para no parpadear, y se vuelve a comprobar cada 30 s. El indicador es global y muestra con ícono y texto uno de estos estados, junto con el origen y la antigüedad de los datos. Al tocarlo se puede forzar una comprobación.
+
+| Estado | Cuándo |
+|---|---|
+| En línea | Hay red y PokeAPI responde al health check. |
+| Sincronizando | Hay una descarga del catálogo en curso y hay red. |
+| Sin conexión | El teléfono no tiene ninguna red. |
+| Servicio no disponible | Hay red, pero PokeAPI no responde (o está activo «Simular API caída»). |
+
+Sin red, «Sin conexión» y «Servicio no disponible» ganan a «Sincronizando»: la descarga solo está esperando entre reintentos. Para que «Sincronizando» no parpadee, solo aparece si la descarga dura más de 0,5 s y, una vez visible, se queda al menos 1 s. Los cambios de ícono y color son un fundido de 250 ms. Si la descarga falló por la red, al volver a «En línea» se retoma sola desde donde quedó.
+
+## Pokémon Card, animaciones, accesibilidad e idiomas
+
+### Pokémon Card (RF-COM-01)
+
+El botón con forma de carta de la AppBar de la ficha abre una vista previa de la **Pokémon Card**: nombre, número, tipos, imagen oficial, estadísticas base, total, altura, peso y región, con el color del tipo principal. «Compartir imagen» pinta esa misma tarjeta a 3× (un PNG de 960 × 1344 px) y la manda a la hoja de compartir del sistema. Así, lo que se ve es exactamente lo que se comparte. La tarjeta tiene tamaño y colores propios, así que sale igual con tema claro u oscuro y con cualquier tamaño de letra. El botón «Compartir» de al lado sigue mandando la ficha como texto.
+
+### Animación Hero y microinteracciones (RF-COM-02 · RF-COM-03)
+
+- **Hero**: al tocar un Pokémon en el catálogo o en favoritos, su sprite vuela hasta la imagen grande de la cabecera de la ficha, y vuelve al regresar.
+- **Estrella de favorito**: al marcarla da un salto corto y cambia con un fundido, tanto en la lista como en la ficha. El salto sale cuando la base confirma el cambio, así que si falla guardar no finge haberse marcado. Al marcar o quitar, el teléfono da un toque háptico corto.
+- **Estadísticas**: las barras se llenan desde cero al abrir la ficha.
+- **Pokémon Card**: aparece con un zoom corto.
+- **Indicador**: cambia de estado con un fundido (IND-07).
+
+Si el teléfono tiene activado «Reducir movimiento» (iOS) o «Quitar animaciones» (Android), todas estas animaciones pasan a durar cero.
+
+### Accesibilidad (RF-COM-04 · RNF-ACC)
+
+| Criterio | Cómo se cumple |
+|---|---|
+| **Semantics** | Cada fila del catálogo se lee de una vez («Bulbasaur, número 1, tipo Planta y Veneno») y la estrella queda como botón aparte, con su propia etiqueta. Los títulos de sección son encabezados, así el lector de pantalla puede saltar entre ellos. Las estadísticas, el daño recibido, las evoluciones y la Pokémon Card tienen una sola etiqueta cada una. Los iconos decorativos se excluyen y el indicador es una región viva. |
+| **Contraste 4,5:1** | Los pares de color de Material 3 ya lo cumplen. Los textos secundarios pasaron de `outline` a `onSurfaceVariant`. El texto de cada tipo elige negro o blanco según su color: con el blanco fijo de antes, Eléctrico, Hielo o Volador no llegaban. La estrella llena usa un ámbar oscuro en tema claro, porque los iconos piden 3:1. |
+| **Objetivos de 48 dp** | Todo lo tocable usa `MaterialTapTargetSize.padded`. El selector de versión de los movimientos dejó de ser compacto. |
+| **Texto al 200 %** | Los anchos fijos crecen con la letra. Los avisos con botón pasan el botón debajo del texto, los controles de movimientos bajan a otra fila, Ajustes cambia los botones segmentados por una lista, y los estados vacíos o de error se desplazan. |
+
+`test/accessibility_test.dart` lo comprueba con las guías de Flutter (`textContrastGuideline`, `androidTapTargetGuideline`, `iOSTapTargetGuideline` y `labeledTapTargetGuideline`). Revisa el catálogo, favoritos, la ficha, la Pokémon Card, Ajustes y la trivia, en tema claro y en oscuro. Además, recorre cada pantalla con el texto al 200 % en un teléfono de 360 × 740 y falla con cualquier desborde.
+
+### Español e inglés, tema claro y oscuro (RF-COM-05 · RF-COM-06)
+
+En **Ajustes** se eligen el tema (Sistema, Claro, Oscuro) y el idioma (Sistema, Español, English). Se guardan en `shared_preferences` y se leen antes del primer cuadro, así la app no arranca en claro para pasar a oscuro un instante después. Con «Sistema», la app sale en inglés si el teléfono está en inglés y en español con cualquier otro idioma.
+
+- Los textos de la interfaz viven en `lib/l10n/app_es.arb` (la plantilla) y `app_en.arb`. `flutter gen-l10n` genera `AppLocalizations` a partir de ellos, y se leen con `context.l10n`. Una prueba revisa que los dos archivos tengan las mismas claves.
+- Los nombres propios de los juegos (tipos, juegos, regiones, grupos huevo, objetos de evolución) están en tablas bilingües en `detail_labels.dart` y `type_style.dart`. Por ejemplo, Teselia pasa a Unova y «Escarlata y Púrpura» a «Scarlet and Violet».
+- Los números siguen el idioma: «6,9 kg» en español y «6.9 kg» en inglés.
+- Con `flutter_localizations`, también se traduce lo que trae Flutter: el «Atrás» de la AppBar y los anuncios del lector de pantalla.
+- La trivia empieza en el idioma de la app, y en su pantalla de inicio se puede jugar en el otro (RF-TRV-06).
+
+**Limitación:** los nombres de las habilidades en español y sus descripciones vienen de PokeAPI y se guardan en español, o en inglés si PokeAPI no tiene la traducción. En inglés, el nombre de la habilidad sale de su nombre interno («Overgrow»). La descripción, en cambio, se muestra en el idioma en que se guardó, con la nota «Description in Spanish» debajo. Los nombres de los movimientos ya vienen en inglés en los dos idiomas.
+
+### Introducción (RF-COM-08, funcionalidad recomendada elegida)
+
+Entre el mapa de regiones y el onboarding, elegimos el **onboarding**: explica justo lo que hace distinta a esta app (el modo sin conexión y el indicador), y no necesita dibujar un mapa sin copiar el arte oficial.
+
+La primera vez que se abre la app sale una introducción de cuatro pasos antes del catálogo:
+
+1. **Sin conexión**: el catálogo se descarga una vez y queda en el teléfono.
+2. **El indicador**: los cuatro estados (En línea, Sincronizando, Sin conexión, Servicio no disponible) con el mismo icono y nombre que luego se ven en la AppBar.
+3. **Favoritos, Pokémon Card y trivia**.
+4. **Idioma y tema**, que se aplican al momento.
+
+Se avanza con «Siguiente» o deslizando, se puede volver con «Atrás» y saltar con «Omitir». Al terminar o saltarla se guarda en `shared_preferences` y ya no vuelve a salir sola. Desde Ajustes, «Ver la introducción» la abre otra vez.
+
+Es local y no espera a la red: mientras se lee, el catálogo ya se está descargando de fondo (OF-03), así que al llegar al catálogo ya hay Pokémon.
+
+La introducción cumple lo mismo que el resto de la app:
+- Los títulos son encabezados para el lector de pantalla y los puntos de avance se leen como «Paso 2 de 4».
+- Con el texto al 200 %, cada paso se desplaza y los botones pasan a dos filas.
+- Con «Quitar animaciones» del sistema, cambia de paso sin animar.
+
+`test/app/onboarding_test.dart` lo comprueba: recorrido completo, «Omitir», el siguiente arranque, el cambio de idioma y tema, la vuelta desde Ajustes, y contraste, 48 dp y texto al 200 % en cada paso.
+
+## Diagramas
+
+- [Arquitectura](docs/arquitectura.md) (ENT-06): capas, flujo de datos, providers y navegación.
+- [Modelo de datos](docs/modelo-de-datos.md) (ENT-07): diagrama entidad-relación del esquema v3, índices y migraciones.
+- [Sincronización](docs/sincronizacion.md) (ENT-08): catálogo por páginas, backoff, ficha bajo demanda e indicador.
 
 ## Cómo ejecutarlo
 
 ```bash
-flutter pub get
+flutter pub get               # también genera los textos de lib/l10n
 dart run build_runner build   # regenera el código de Drift si cambian las tablas
 flutter run
 ```

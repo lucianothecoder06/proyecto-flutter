@@ -3,21 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/catalog_query.dart';
-import '../../domain/entities/pokemon_type.dart';
 import '../providers/catalog_query_provider.dart';
 import 'type_style.dart';
 
 /// Búsqueda, filtros de tipo y generación, y orden del catálogo
-/// (RF-FIL-01 · RF-FIL-03 · RF-FIL-04).
+/// (RF-CAT-03 · RF-FIL-01 · RF-FIL-03 · RF-FIL-04 · RF-FIL-05).
 ///
 /// Todo se lee y se escribe en [catalogQueryProvider], que ya guarda la
 /// consulta entre sesiones; este widget solo la presenta.
 class CatalogFiltersBar extends ConsumerStatefulWidget {
   const CatalogFiltersBar({super.key});
 
-  /// Espera tras la última tecla antes de consultar la base.
-  static const searchDebounce = Duration(milliseconds: 250);
+  /// Espera tras la última tecla antes de consultar la base (RF-CAT-03 pide
+  /// entre 300 y 500 ms): escribir «pikachu» de corrido lanza una sola
+  /// consulta, no siete. «Buscar» en el teclado no espera.
+  static const searchDebounce = Duration(milliseconds: 350);
 
   @override
   ConsumerState<CatalogFiltersBar> createState() => _CatalogFiltersBarState();
@@ -49,6 +51,13 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
       unawaited(_notifier.setSearchText(text));
     });
     setState(() {}); // Muestra u oculta la «x» del campo.
+  }
+
+  /// «Buscar» en el teclado: manda el texto ya, sin esperar el debounce.
+  void _submitSearch(String text) {
+    _debounce?.cancel();
+    _sentText = text;
+    unawaited(_notifier.setSearchText(text));
   }
 
   void _clearSearch() {
@@ -87,6 +96,7 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
       setState(() {});
     });
     final q = query ?? CatalogQuery.initial;
+    final l10n = context.l10n;
 
     return Material(
       color: Theme.of(context).colorScheme.surface,
@@ -98,15 +108,16 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
             TextField(
               controller: _search,
               onChanged: _onSearchChanged,
+              onSubmitted: _submitSearch,
               textInputAction: TextInputAction.search,
               autocorrect: false,
               decoration: InputDecoration(
-                hintText: 'Buscar por nombre',
+                hintText: l10n.searchHint,
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _search.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Borrar búsqueda',
+                        tooltip: l10n.clearSearch,
                         icon: const Icon(Icons.close),
                         onPressed: _clearSearch,
                       ),
@@ -130,13 +141,9 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                       children: [
                         _FilterChipButton(
                           label: q.typeIds.isEmpty
-                              ? 'Tipo'
+                              ? l10n.filterType
                               : q.typeIds
-                                    .map(
-                                      (id) => TypeStyle.spanishName(
-                                        PokemonType(id: id, name: '$id'),
-                                      ),
-                                    )
+                                    .map((id) => TypeStyle.nameForId(id, l10n))
                                     .join(' + '),
                           selected: q.typeIds.isNotEmpty,
                           onPressed: () => _showTypesSheet(context),
@@ -144,14 +151,17 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                         const SizedBox(width: 8),
                         _FilterChipButton(
                           label: q.generationId == null
-                              ? 'Generación'
-                              : 'Gen ${generationLabels[q.generationId] ?? q.generationId}',
+                              ? l10n.filterGeneration
+                              : l10n.generationShort(
+                                  generationLabels[q.generationId] ??
+                                      '${q.generationId}',
+                                ),
                           selected: q.generationId != null,
                           onPressed: () => _showGenerationSheet(context),
                         ),
                         const SizedBox(width: 8),
                         _FilterChipButton(
-                          label: _sortLabel(q),
+                          label: _sortLabel(q, l10n),
                           icon: q.sortDirection == SortDirection.ascending
                               ? Icons.arrow_upward
                               : Icons.arrow_downward,
@@ -169,7 +179,7 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                   TextButton.icon(
                     onPressed: _clearFilters,
                     icon: const Icon(Icons.filter_alt_off, size: 18),
-                    label: const Text('Limpiar'),
+                    label: Text(l10n.clear),
                   ),
                 ],
               ],
@@ -180,11 +190,12 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
     );
   }
 
-  static String _sortLabel(CatalogQuery q) => switch (q.sortField) {
-    CatalogSortField.dexNumber => 'Número',
-    CatalogSortField.name => 'Nombre',
-    CatalogSortField.baseStatTotal => 'Total base',
-  };
+  static String _sortLabel(CatalogQuery q, AppLocalizations l10n) =>
+      switch (q.sortField) {
+        CatalogSortField.dexNumber => l10n.sortNumber,
+        CatalogSortField.name => l10n.sortName,
+        CatalogSortField.baseStatTotal => l10n.sortTotal,
+      };
 
   Future<void> _showTypesSheet(BuildContext context) =>
       showModalBottomSheet<void>(
@@ -198,6 +209,7 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
           builder: (context, ref, _) {
             final selected =
                 ref.watch(catalogQueryProvider).value?.typeIds ?? const {};
+            final l10n = context.l10n;
             return SingleChildScrollView(
               child: SafeArea(
                 child: Padding(
@@ -206,13 +218,10 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Tipo',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                      _SheetTitle(l10n.filterType),
                       const SizedBox(height: 4),
                       Text(
-                        'Elige hasta dos: se muestran los Pokémon que tienen todos los tipos elegidos.',
+                        l10n.typeSheetHelp,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 12),
@@ -220,10 +229,10 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                         spacing: 6,
                         runSpacing: 6,
                         children: [
-                          for (final MapEntry(key: id, value: (_, name, color))
+                          for (final MapEntry(key: id, value: (_, _, color))
                               in TypeStyle.all.entries)
                             FilterChip(
-                              label: Text(name),
+                              label: Text(TypeStyle.nameForId(id, l10n)),
                               selected: selected.contains(id),
                               showCheckmark: false,
                               avatar: CircleAvatar(
@@ -246,7 +255,7 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                               child: TextButton(
                                 onPressed: () =>
                                     unawaited(_notifier.setTypes(const {})),
-                                child: const Text('Quitar filtro de tipo'),
+                                child: Text(l10n.removeTypeFilter),
                               ),
                             ),
                           const Spacer(),
@@ -273,6 +282,7 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
         builder: (sheetContext) => Consumer(
           builder: (context, ref, _) {
             final current = ref.watch(catalogQueryProvider).value?.generationId;
+            final l10n = context.l10n;
             void pick(int? id) {
               unawaited(_notifier.setGeneration(id));
               Navigator.of(sheetContext).pop();
@@ -286,24 +296,21 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Generación',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                      _SheetTitle(l10n.filterGeneration),
                       const SizedBox(height: 12),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
                         children: [
                           ChoiceChip(
-                            label: const Text('Todas'),
+                            label: Text(l10n.allGenerations),
                             selected: current == null,
                             onSelected: (_) => pick(null),
                           ),
                           for (final MapEntry(key: id, value: label)
                               in generationLabels.entries)
                             ChoiceChip(
-                              label: Text('Gen $label'),
+                              label: Text(l10n.generationShort(label)),
                               selected: current == id,
                               onSelected: (_) => pick(id),
                             ),
@@ -330,6 +337,7 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
           builder: (context, ref, _) {
             final q =
                 ref.watch(catalogQueryProvider).value ?? CatalogQuery.initial;
+            final l10n = context.l10n;
             return SingleChildScrollView(
               child: SafeArea(
                 child: Padding(
@@ -338,10 +346,7 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Ordenar por',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                      _SheetTitle(l10n.sortBy),
                       RadioGroup<CatalogSortField>(
                         groupValue: q.sortField,
                         onChanged: (field) {
@@ -349,35 +354,35 @@ class _CatalogFiltersBarState extends ConsumerState<CatalogFiltersBar> {
                             unawaited(_notifier.setSort(field));
                           }
                         },
-                        child: const Column(
+                        child: Column(
                           children: [
                             RadioListTile(
                               value: CatalogSortField.dexNumber,
-                              title: Text('Número de Pokédex'),
+                              title: Text(l10n.sortByDex),
                             ),
                             RadioListTile(
                               value: CatalogSortField.name,
-                              title: Text('Nombre'),
+                              title: Text(l10n.sortName),
                             ),
                             RadioListTile(
                               value: CatalogSortField.baseStatTotal,
-                              title: Text('Total de estadísticas base'),
+                              title: Text(l10n.sortByTotal),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 8),
                       SegmentedButton<SortDirection>(
-                        segments: const [
+                        segments: [
                           ButtonSegment(
                             value: SortDirection.ascending,
-                            icon: Icon(Icons.arrow_upward),
-                            label: Text('Ascendente'),
+                            icon: const Icon(Icons.arrow_upward),
+                            label: Text(l10n.ascending),
                           ),
                           ButtonSegment(
                             value: SortDirection.descending,
-                            icon: Icon(Icons.arrow_downward),
-                            label: Text('Descendente'),
+                            icon: const Icon(Icons.arrow_downward),
+                            label: Text(l10n.descending),
                           ),
                         ],
                         selected: {q.sortDirection},
@@ -439,6 +444,20 @@ class _DoneButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FilledButton(
     onPressed: () => Navigator.of(context).pop(),
-    child: const Text('Listo'),
+    child: Text(context.l10n.done),
+  );
+}
+
+/// Título de una hoja de filtros, marcado como encabezado para el lector de
+/// pantalla (RNF-ACC).
+class _SheetTitle extends StatelessWidget {
+  const _SheetTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(text, style: Theme.of(context).textTheme.titleLarge),
   );
 }

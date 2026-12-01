@@ -30,13 +30,24 @@ void main() {
     expect(favorites.first.types.single.name, 'normal');
   });
 
-  test('a igual fecha desempata por id', () async {
+  test('a igual fecha respeta el orden de agregado, no el id', () async {
     await dao.addFavorite(9, at: t0);
     await dao.addFavorite(2, at: t0);
 
     final favorites = await dao.watchFavorites().first;
 
-    expect([for (final f in favorites) f.pokemon.id], [2, 9]);
+    expect([for (final f in favorites) f.pokemon.id], [9, 2]);
+  });
+
+  test('quitar y volver a agregar lo manda al final', () async {
+    await dao.addFavorite(2, at: t0);
+    await dao.addFavorite(9, at: t0);
+    await dao.removeFavorite(2);
+    await dao.addFavorite(2, at: t0);
+
+    final favorites = await dao.watchFavorites().first;
+
+    expect([for (final f in favorites) f.pokemon.id], [9, 2]);
   });
 
   test('agregar dos veces conserva la fecha original', () async {

@@ -1,5 +1,18 @@
 /// Reglas de la trivia que no dependen de Flutter ni de la base (RF-TRV).
 abstract final class TriviaRules {
+  /// Preguntas por partida (RF-TRV-01).
+  static const questionsPerRound = 10;
+
+  /// Opciones de cada pregunta: el correcto y tres más (RF-TRV-01).
+  static const optionsPerQuestion = 4;
+
+  /// Tiempo límite para responder cada silueta (RF-TRV-02). Al agotarse,
+  /// la pregunta cuenta como fallada y suma 0 puntos.
+  static const timeLimitMilliseconds = 15000;
+
+  /// Puntos máximos de una partida: todo acertado al instante.
+  static const maxScorePerRound = questionsPerRound * 150;
+
   /// Pokémon que tiene que haber guardados en la base para jugar sin red
   /// (RF-TRV-05). Supuesto: la primera generación completa (151), para que
   /// las siluetas tengan variedad sin esperar a sincronizar todo.

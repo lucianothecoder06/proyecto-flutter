@@ -55,9 +55,13 @@ class FakeDetailRepository implements PokemonRepository {
   @override
   Future<void> syncCatalog() => throw UnimplementedError();
 
+  /// La descarga de la ficha que abre la pantalla; queda en curso salvo que
+  /// la prueba la termine.
+  final download = Completer<void>();
+
   @override
   Future<void> refreshPokemonDetail(int id, {bool force = false}) =>
-      throw UnimplementedError();
+      download.future;
 
   @override
   Future<bool> isServiceAvailable() async => true;
@@ -250,8 +254,16 @@ void main() {
       );
       await tester.pump();
 
-      // Por id, «Blue japan» (29) salía primero aunque es de 1996.
-      expect(find.text('Scarlet violet'), findsOneWidget);
+      // Por id, «Blue japan» (29) salía primero aunque es de 1996. El nombre
+      // del juego sale también en «Regiones y juegos»; aquí cuenta el del
+      // selector de versión.
+      expect(
+        find.descendant(
+          of: find.byType(DropdownButtonFormField<int>),
+          matching: find.text('Escarlata y Púrpura'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Vine whip'), findsOneWidget);
       expect(find.text('Tackle'), findsNothing);
     });
