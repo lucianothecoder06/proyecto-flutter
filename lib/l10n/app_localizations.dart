@@ -176,6 +176,12 @@ abstract class AppLocalizations {
   /// **'Descargando el catálogo…'**
   String get catalogDownloading;
 
+  /// No description provided for @catalogRefreshOffline.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay conexión con PokeAPI. El catálogo se actualizará al volver.'**
+  String get catalogRefreshOffline;
+
   /// No description provided for @catalogEmptyTitle.
   ///
   /// In es, this message translates to:

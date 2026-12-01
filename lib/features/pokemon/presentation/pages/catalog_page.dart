@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/settings/ajustes_page.dart';
+import '../../../../core/connectivity/connectivity_providers.dart';
+import '../../../../core/connectivity/connectivity_status.dart';
 import '../../../../l10n/l10n.dart';
 import '../../domain/entities/catalog_query.dart';
 import '../../domain/entities/pokemon.dart';
@@ -167,9 +169,39 @@ class _CatalogBody extends ConsumerWidget {
             missing: completeness.missingCount,
             filtering: query.hasFilters,
           ),
-        Expanded(child: list),
+        Expanded(
+          // Jalar hacia abajo desde la lista actualiza el catálogo (PS-04 ·
+          // PA-08), como en Instagram.
+          child: RefreshIndicator(
+            onRefresh: () => _pullToRefresh(context, ref),
+            child: list,
+          ),
+        ),
       ],
     );
+  }
+}
+
+/// Pide una actualización del catálogo. Sin conexión no hace petición y avisa.
+/// Con conexión fuerza la pasada aunque los datos estén vigentes; si la API
+/// no responde, el indicador muestra el estado y los datos locales se quedan.
+Future<void> _pullToRefresh(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = context.l10n;
+  if (ref.read(connectivityStatusProvider).value != ConnectivityStatus.online) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.catalogRefreshOffline)));
+    return;
+  }
+  ref.read(catalogForceRefreshProvider.notifier).request();
+  ref.invalidate(catalogSyncProvider);
+  try {
+    await ref.read(catalogSyncProvider.future);
+  } catch (error) {
+    if (context.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(failureMessage(error))));
+    }
+  } finally {
+    ref.read(catalogForceRefreshProvider.notifier).consume();
   }
 }
 

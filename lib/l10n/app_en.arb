@@ -12,6 +12,7 @@
   "failureStorage": "Couldn't access the database on this phone.",
   "failureNotFound": "We couldn't find what you were looking for.",
   "failureUnexpected": "Something unexpected went wrong.",
+  "catalogRefreshOffline": "No connection to PokeAPI. The catalog will update when it's back.",
   "catalogDownloading": "Downloading the catalog…",
   "catalogEmptyTitle": "No Pokémon yet",
   "catalogEmptyMessage": "PokeAPI didn't return any Pokémon.",

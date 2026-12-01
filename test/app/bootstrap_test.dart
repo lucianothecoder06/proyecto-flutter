@@ -37,7 +37,10 @@ void main() {
     repository.controller.close();
   });
 
-  test('lanza la sincronización al crear el contenedor (OF-03)', () {
+  test('lanza la sincronización al crear el contenedor (OF-03)', () async {
+    // La sincronización mira primero el estado guardado (PS-03), así que
+    // arranca en el siguiente turno, no en la misma llamada.
+    await Future<void>.delayed(Duration.zero);
     expect(repository.syncCalls, 1);
     expect(container.read(catalogSyncProvider).isLoading, isTrue);
   });
