@@ -175,6 +175,9 @@ query PokemonDetail($id: Int!) {
       is_default
       is_mega
       is_battle_only
+      pokemonformsprites {
+        sprites
+      }
     }
     pokemonmoves(
       order_by: [

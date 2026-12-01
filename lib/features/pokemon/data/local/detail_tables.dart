@@ -264,6 +264,9 @@ class PokemonFormEntries extends Table {
   BoolColumn get isMega => boolean()();
   BoolColumn get isBattleOnly => boolean()();
 
+  /// Imagen de la forma (v4). Nula si PokeAPI no la tiene.
+  TextColumn get spriteUrl => text().nullable()();
+
   /// Posición en la lista de formas, tal como llega de PokeAPI.
   IntColumn get sortOrder => integer()();
 

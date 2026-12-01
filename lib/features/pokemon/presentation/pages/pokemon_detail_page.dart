@@ -180,6 +180,9 @@ class _DetailViewState extends State<_DetailView> {
   /// más reciente.
   int? _versionGroupId;
 
+  /// Forma elegida en el selector; `null` es la forma por defecto.
+  int? _formId;
+
   @override
   Widget build(BuildContext context) {
     final d = widget.detail;
@@ -211,7 +214,16 @@ class _DetailViewState extends State<_DetailView> {
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
-          child: _Header(pokemon: p, accent: accent),
+          child: _Header(
+            pokemon: p,
+            accent: accent,
+            // Solo cambia la imagen: tipos y movimientos son los del Pokémon
+            // base, igual que en PokeAPI.
+            imageUrl: d.forms
+                .where((f) => f.id == _formId)
+                .firstOrNull
+                ?.spriteUrl,
+          ),
         ),
         if (!d.isDownloaded)
           const SliverToBoxAdapter(
@@ -273,17 +285,24 @@ class _DetailViewState extends State<_DetailView> {
                 onSelect: widget.onSelectVariety,
               ),
             ),
-          // Las formas cosméticas (Unown A, Pikachu con gorra) no tienen
-          // sprite ni movimientos propios en los datos, así que solo se listan.
+          // Como en PokeAPI, una forma cambia la imagen; tipos y movimientos
+          // siguen a la especie. Sin imagen propia, muestra la silueta.
           if (d.forms.length > 1)
             _section(
               'Formas',
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final f in d.forms)
-                    Chip(label: Text(_pretty(f.formName ?? f.name))),
+                    ChoiceChip(
+                      avatar: PokemonSprite(url: f.spriteUrl, size: 28),
+                      label: Text(_pretty(f.formName ?? f.name)),
+                      selected:
+                          f.id == _formId || (_formId == null && f.isDefault),
+                      onSelected: (_) =>
+                          setState(() => _formId = f.isDefault ? null : f.id),
+                    ),
                 ],
               ),
             ),
@@ -467,10 +486,13 @@ String _pretty(String apiName) {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.pokemon, required this.accent});
+  const _Header({required this.pokemon, required this.accent, this.imageUrl});
 
   final Pokemon pokemon;
   final Color accent;
+
+  /// Imagen de la forma elegida; nula para la del Pokémon.
+  final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -491,7 +513,7 @@ class _Header extends StatelessWidget {
         child: Column(
           children: [
             PokemonSprite(
-              url: pokemon.artworkUrl ?? pokemon.spriteUrl,
+              url: imageUrl ?? pokemon.artworkUrl ?? pokemon.spriteUrl,
               size: 200,
             ),
             const SizedBox(height: 8),
@@ -862,9 +884,7 @@ class _Varieties extends StatelessWidget {
             : theme.colorScheme.surfaceContainerHigh,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: isCurrent
-              ? null
-              : () => onSelect(v.id),
+          onTap: isCurrent ? null : () => onSelect(v.id),
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(

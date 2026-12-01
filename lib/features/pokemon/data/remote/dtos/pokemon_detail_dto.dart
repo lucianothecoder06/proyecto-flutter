@@ -325,6 +325,7 @@ class FormDto {
     required this.isDefault,
     required this.isMega,
     required this.isBattleOnly,
+    this.spriteUrl,
   });
 
   factory FormDto.fromJson(Map<String, dynamic> json) => FormDto(
@@ -334,6 +335,7 @@ class FormDto {
     isDefault: readField<bool>(json, 'is_default'),
     isMega: readField<bool>(json, 'is_mega'),
     isBattleOnly: readField<bool>(json, 'is_battle_only'),
+    spriteUrl: _spriteOf(json['pokemonformsprites']),
   );
 
   final int id;
@@ -344,6 +346,26 @@ class FormDto {
   final bool isDefault;
   final bool isMega;
   final bool isBattleOnly;
+
+  /// Imagen de la forma (home, o la de por defecto). Nula si PokeAPI no la
+  /// tiene; la UI cae a la imagen del Pokémon base.
+  final String? spriteUrl;
+
+  /// `pokemonformsprites` trae una lista con un objeto `sprites`; la imagen
+  /// está en `other.home.front_default`, o en `front_default` si falta.
+  static String? _spriteOf(Object? raw) {
+    if (raw is! List || raw.isEmpty) return null;
+    final first = raw.first;
+    if (first is! Map) return null;
+    final sprites = first['sprites'];
+    if (sprites is! Map) return null;
+    final other = sprites['other'];
+    final home = other is Map ? other['home'] : null;
+    final url =
+        (home is Map ? home['front_default'] : null) ??
+        sprites['front_default'];
+    return url is String && url.isNotEmpty ? url : null;
+  }
 }
 
 /// Un movimiento que aprende el Pokémon en una versión y por un método.

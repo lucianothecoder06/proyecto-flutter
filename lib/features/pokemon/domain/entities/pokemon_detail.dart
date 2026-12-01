@@ -209,6 +209,7 @@ class PokemonForm {
     required this.isMega,
     required this.isBattleOnly,
     this.formName,
+    this.spriteUrl,
   });
 
   final int id;
@@ -220,8 +221,12 @@ class PokemonForm {
   final bool isMega;
   final bool isBattleOnly;
 
-  (int, String, String?, bool, bool, bool) get _key =>
-      (id, name, formName, isDefault, isMega, isBattleOnly);
+  /// Imagen propia de la forma; nula si no tiene. Sin ella la ficha usa la
+  /// del Pokémon base.
+  final String? spriteUrl;
+
+  (int, String, String?, bool, bool, bool, String?) get _key =>
+      (id, name, formName, isDefault, isMega, isBattleOnly, spriteUrl);
 
   @override
   bool operator ==(Object other) => other is PokemonForm && other._key == _key;
