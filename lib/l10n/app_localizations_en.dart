@@ -254,6 +254,75 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionMoves => 'Moves';
 
   @override
+  String moveLevelSlider(int level) {
+    return 'Your Pokémon\'s level: $level';
+  }
+
+  @override
+  String moveNextUnlock(String name, int levels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      levels,
+      locale: localeName,
+      other: '$levels levels to go!',
+      one: '1 level to go!',
+    );
+    return 'Next: $name · $_temp0';
+  }
+
+  @override
+  String get moveAllUnlocked => 'All unlocked!';
+
+  @override
+  String moveUnlockedCount(int unlocked, int total) {
+    return '$unlocked of $total unlocked';
+  }
+
+  @override
+  String moveLocked(int level) {
+    return 'Unlocks at level $level';
+  }
+
+  @override
+  String get moveUnlocked => 'Unlocked';
+
+  @override
+  String get movePower => 'Power';
+
+  @override
+  String get moveAccuracy => 'Accuracy';
+
+  @override
+  String get movePP => 'PP';
+
+  @override
+  String get movePriority => 'Priority';
+
+  @override
+  String get moveType => 'Type';
+
+  @override
+  String get moveCategory => 'Category';
+
+  @override
+  String get moveNeverMisses => 'Never misses';
+
+  @override
+  String get moveLearnedBy => 'How it\'s learned';
+
+  @override
+  String get damagePhysical => 'Physical';
+
+  @override
+  String get damageSpecial => 'Special';
+
+  @override
+  String get damageStatus => 'Status';
+
+  @override
+  String get moveNoBattleData =>
+      'No battle data yet. It downloads the next time the page refreshes online.';
+
+  @override
   String get noMovesForFilter => 'No moves match this filter.';
 
   @override
@@ -603,6 +672,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get simulateOutageHelp =>
       'Makes every PokeAPI request fail without touching the network. The indicator switches to “Service unavailable”.';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingsMadeBy => 'Made by';
 
   @override
   String get onboardingReplay => 'Show the introduction';

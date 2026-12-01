@@ -1,6 +1,6 @@
 # Modelo de datos local (ENT-07)
 
-Base `pokedex` (SQLite con Drift), **esquema v5**. Las tablas son las de `lib/features/pokemon/data/local/` y las migraciones las de `lib/core/database/app_database.dart`, probadas en `test/drift/`.
+Base `pokedex` (SQLite con Drift), **esquema v6**. Las tablas son las de `lib/features/pokemon/data/local/` y las migraciones las de `lib/core/database/app_database.dart`, probadas en `test/drift/`.
 
 Las claves foráneas se activan con `PRAGMA foreign_keys = ON` al abrir la base. Todo lo que cuelga de un Pokémon se borra en cascada con él.
 
@@ -71,6 +71,15 @@ erDiagram
   move {
     int id PK
     text name
+    int power "nullable (v6)"
+    int accuracy "nullable (v6)"
+    int pp "nullable (v6)"
+    int priority "nullable (v6)"
+    int type_id "nullable (v6)"
+    text damage_class "nullable (v6)"
+    text spanish_name "nullable (v6)"
+    text flavor_text_es "nullable (v6)"
+    text flavor_text_en "nullable (v6)"
   }
   version_group {
     int id PK
@@ -186,6 +195,7 @@ Sin clave foránea, y por eso sin línea en el diagrama:
 | Estado de la descarga (v1) | `sync_metadata` | `SyncCoordinator`, en la misma transacción que cada página | No |
 | Favoritos (v1) | `favorite` | `FavoritesDao`, solo local | Nunca |
 | Ficha (v2) | `stat`, `pokemon_stat`, `ability`, `pokemon_ability`, `move`, `version_group`, `move_learn_method`, `pokemon_move`, `pokemon_species`, `evolution`, `egg_group`, `species_egg_group`, `pokemon_form` (con `sprite_url` desde v4) y las columnas v2 de `pokemon` | `PokemonDetailDao.saveDetail`, bajo demanda al abrir la ficha | No |
+| Datos de batalla (v6) | Columnas v6 de `move` | `PokemonDetailDao.saveDetail`, con lo que trae la consulta aparte `MoveDetails`. Si esa falla, la ficha se guarda sin ellos y el upsert no borra los que ya había | No |
 | Trivia (v3) | `trivia_result`, `trivia_answer`, `achievement` | `TriviaDao`, solo local | Nunca |
 
 ## Índices
@@ -211,7 +221,8 @@ flowchart LR
   v3["v3<br/>Trivia: trivia_result,<br/>trivia_answer, achievement<br/>y 1 índice"]
   v4["v4<br/>Formas: sprite_url<br/>opcional en pokemon_form"]
   v5["v5<br/>Huella: sha1<br/>opcional en pokemon"]
-  v1 -- "from1To2" --> v2 -- "from2To3" --> v3 -- "from3To4" --> v4 -- "from4To5" --> v5
+  v6["v6<br/>Movimientos: tipo, poder,<br/>precisión, PP, clase y textos<br/>opcionales en move"]
+  v1 -- "from1To2" --> v2 -- "from2To3" --> v3 -- "from3To4" --> v4 -- "from4To5" --> v5 -- "from5To6" --> v6
 ```
 
-Las cuatro migraciones solo agregan tablas, columnas opcionales e índices: el catálogo, los favoritos y lo ya guardado no se tocan. Las formas guardadas antes de v4 quedan sin imagen hasta la siguiente descarga de su ficha (la UI usa la del Pokémon base), y las filas de antes de v5 reciben su huella en la primera revisión sin contar como alteradas. Se generan con `drift_dev make-migrations` y hay una prueba por paso.
+Las cinco migraciones solo agregan tablas, columnas opcionales e índices: el catálogo, los favoritos y lo ya guardado no se tocan. La v6, además, pone `detail_fetched_at` en nulo para que cada ficha se vuelva a descargar con los datos de batalla la próxima vez que se abra. Las formas guardadas antes de v4 quedan sin imagen hasta la siguiente descarga de su ficha (la UI usa la del Pokémon base), y las filas de antes de v5 reciben su huella en la primera revisión sin contar como alteradas. Se generan con `drift_dev make-migrations` y hay una prueba por paso.

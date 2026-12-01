@@ -136,6 +136,27 @@ void main() {
     expect(body['variables'], {'id': 133});
   });
 
+  test('fetchMoveDetails envía los ids y lee los movimientos', () async {
+    final fixture = File('test/fixtures/move_details_eevee.json')
+        .readAsStringSync();
+    final adapter = FakeAdapter((_) async => jsonBody(fixture));
+
+    final moves = await sourceWith(adapter).fetchMoveDetails([33, 45]);
+
+    expect(moves, hasLength(74));
+    final body = adapter.requests.single.data as Map<String, dynamic>;
+    expect(body['operationName'], 'MoveDetails');
+    expect(body['variables'], {
+      'ids': [33, 45],
+    });
+  });
+
+  test('fetchMoveDetails sin ids no hace ninguna petición', () async {
+    final adapter = FakeAdapter((_) async => jsonBody('{}'));
+    expect(await sourceWith(adapter).fetchMoveDetails(const []), isEmpty);
+    expect(adapter.requests, isEmpty);
+  });
+
   test('fetchPokemonDetail sin resultados → NotFoundFailure', () async {
     final adapter = FakeAdapter(
       (_) async => jsonBody('{"data":{"pokemon":[]}}'),

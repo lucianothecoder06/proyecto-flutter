@@ -18,6 +18,7 @@ import '../widgets/detail/detail_actions.dart';
 import '../widgets/detail/detail_header.dart';
 import '../widgets/detail/detail_labels.dart';
 import '../widgets/detail/detail_layout.dart';
+import '../widgets/detail/move_level_path.dart';
 import '../widgets/detail/moves_section.dart';
 import '../widgets/detail/pokemon_card.dart';
 import '../widgets/detail/stats_view.dart';
@@ -241,6 +242,10 @@ class _DetailViewState extends State<_DetailView> {
   String? _learnMethod;
   MoveSort _moveSort = MoveSort.level;
 
+  /// Nivel del deslizador «Nivel de tu Pokémon»: los movimientos de nivel
+  /// mayor salen bloqueados. Empieza en 1 en cada Pokémon.
+  int _trainerLevel = MoveLevelPath.minLevel;
+
   /// Vista shiny de la cabecera (RF-DET-09). Se reinicia al cambiar de
   /// variante porque la vista va con clave por Pokémon.
   bool _shiny = false;
@@ -284,6 +289,11 @@ class _DetailViewState extends State<_DetailView> {
       method: method,
       sort: _moveSort,
     );
+    // El deslizador solo tiene sentido si se ven movimientos por nivel.
+    final showLevelPath =
+        (method == null || method == 'level-up') &&
+        versionMoves.any((m) => m.learnMethod == 'level-up');
+    final trainerLevel = showLevelPath ? _trainerLevel : null;
 
     return CustomScrollView(
       slivers: [
@@ -432,6 +442,17 @@ class _DetailViewState extends State<_DetailView> {
                 count: moves.length,
               ),
             ),
+            if (showLevelPath)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: MoveLevelPath(
+                    moves: versionMoves,
+                    level: _trainerLevel,
+                    onChanged: (level) => setState(() => _trainerLevel = level),
+                  ),
+                ),
+              ),
             if (moves.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
@@ -443,9 +464,13 @@ class _DetailViewState extends State<_DetailView> {
               // Virtualizada: solo construye las filas visibles, y todas
               // miden lo que la primera, así no mide cada una al desplazar.
               SliverPrototypeExtentList.builder(
-                prototypeItem: MoveTile(move: moves.first),
+                prototypeItem: MoveTile(
+                  move: moves.first,
+                  trainerLevel: trainerLevel,
+                ),
                 itemCount: moves.length,
-                itemBuilder: (context, i) => MoveTile(move: moves[i]),
+                itemBuilder: (context, i) =>
+                    MoveTile(move: moves[i], trainerLevel: trainerLevel),
               ),
           ],
           const SliverToBoxAdapter(child: SizedBox(height: 32)),

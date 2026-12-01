@@ -107,6 +107,8 @@ sequenceDiagram
     Repo->>API: fetchPokemonDetail(id)
     alt respondió
       API-->>Repo: PokemonDetailDto
+      Repo->>API: fetchMoveDetails(ids de sus movimientos)
+      Note over Repo: datos de batalla (v6); si fallan,<br/>se guarda la ficha sin ellos
       Repo->>DB: saveDetail en transacción
       DB-->>UI: el stream emite la ficha completa
     else Failure

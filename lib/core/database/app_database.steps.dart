@@ -2369,11 +2369,489 @@ i1.GeneratedColumn<String> _column_74(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NULL',
     );
+
+final class Schema6 extends i0.VersionedSchema {
+  Schema6({required super.database}) : super(version: 6);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    pokemon,
+    type,
+    pokemonType,
+    favorite,
+    syncMetadata,
+    stat,
+    pokemonStat,
+    ability,
+    pokemonAbility,
+    move,
+    versionGroup,
+    moveLearnMethod,
+    pokemonMove,
+    pokemonSpecies,
+    evolution,
+    eggGroup,
+    speciesEggGroup,
+    pokemonForm,
+    triviaResult,
+    triviaAnswer,
+    achievement,
+    idxPokemonName,
+    idxPokemonGenerationId,
+    idxPokemonDexNumber,
+    idxPokemonBaseStatTotal,
+    idxPokemonTypeTypeId,
+    idxPokemonAbilityAbilityId,
+    idxPokemonMoveMoveId,
+    idxPokemonSpeciesEvolutionChainId,
+    idxEvolutionSpeciesId,
+    idxPokemonFormPokemonId,
+    idxTriviaAnswerResultId,
+  ];
+  late final Shape17 pokemon = Shape17(
+    source: i0.VersionedTable(
+      entityName: 'pokemon',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_74,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 type = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'type',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_1],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape2 pokemonType = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'pokemon_type',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(pokemon_id, slot)'],
+      columns: [_column_13, _column_14, _column_15],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape3 favorite = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'favorite',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(pokemon_id)'],
+      columns: [_column_13, _column_16],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 syncMetadata = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'sync_metadata',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(resource)'],
+      columns: [_column_17, _column_18, _column_19, _column_20, _column_21],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 stat = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'stat',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_1],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 pokemonStat = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'pokemon_stat',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(pokemon_id, stat_id)'],
+      columns: [_column_13, _column_22, _column_23, _column_24],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 ability = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'ability',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_1, _column_25, _column_26, _column_27],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 pokemonAbility = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'pokemon_ability',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(pokemon_id, slot)'],
+      columns: [_column_13, _column_15, _column_28, _column_29],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape18 move = Shape18(
+    source: i0.VersionedTable(
+      entityName: 'move',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_75,
+        _column_76,
+        _column_77,
+        _column_78,
+        _column_79,
+        _column_80,
+        _column_25,
+        _column_81,
+        _column_82,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 versionGroup = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'version_group',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_1],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 moveLearnMethod = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'move_learn_method',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_1],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 pokemonMove = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'pokemon_move',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(pokemon_id, version_group_id, learn_method_id, move_id, level)',
+      ],
+      columns: [_column_13, _column_30, _column_31, _column_32, _column_33],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 pokemonSpecies = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'pokemon_species',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_1, _column_34, _column_35, _column_36],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 evolution = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'evolution',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_37,
+        _column_38,
+        _column_39,
+        _column_40,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_46,
+        _column_47,
+        _column_48,
+        _column_49,
+        _column_50,
+        _column_51,
+        _column_52,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 eggGroup = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'egg_group',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_1],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 speciesEggGroup = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'species_egg_group',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(species_id, egg_group_id)'],
+      columns: [_column_37, _column_53],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape16 pokemonForm = Shape16(
+    source: i0.VersionedTable(
+      entityName: 'pokemon_form',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_13,
+        _column_1,
+        _column_54,
+        _column_55,
+        _column_56,
+        _column_57,
+        _column_6,
+        _column_58,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape13 triviaResult = Shape13(
+    source: i0.VersionedTable(
+      entityName: 'trivia_result',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_59,
+        _column_60,
+        _column_61,
+        _column_62,
+        _column_63,
+        _column_64,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape14 triviaAnswer = Shape14(
+    source: i0.VersionedTable(
+      entityName: 'trivia_answer',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['UNIQUE(result_id, question_index)'],
+      columns: [
+        _column_59,
+        _column_65,
+        _column_66,
+        _column_67,
+        _column_68,
+        _column_69,
+        _column_70,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape15 achievement = Shape15(
+    source: i0.VersionedTable(
+      entityName: 'achievement',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(code)'],
+      columns: [_column_71, _column_72, _column_73],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index idxPokemonName = i1.Index(
+    'idx_pokemon_name',
+    'CREATE INDEX idx_pokemon_name ON pokemon (name)',
+  );
+  final i1.Index idxPokemonGenerationId = i1.Index(
+    'idx_pokemon_generation_id',
+    'CREATE INDEX idx_pokemon_generation_id ON pokemon (generation_id)',
+  );
+  final i1.Index idxPokemonDexNumber = i1.Index(
+    'idx_pokemon_dex_number',
+    'CREATE INDEX idx_pokemon_dex_number ON pokemon (dex_number)',
+  );
+  final i1.Index idxPokemonBaseStatTotal = i1.Index(
+    'idx_pokemon_base_stat_total',
+    'CREATE INDEX idx_pokemon_base_stat_total ON pokemon (base_stat_total)',
+  );
+  final i1.Index idxPokemonTypeTypeId = i1.Index(
+    'idx_pokemon_type_type_id',
+    'CREATE INDEX idx_pokemon_type_type_id ON pokemon_type (type_id)',
+  );
+  final i1.Index idxPokemonAbilityAbilityId = i1.Index(
+    'idx_pokemon_ability_ability_id',
+    'CREATE INDEX idx_pokemon_ability_ability_id ON pokemon_ability (ability_id)',
+  );
+  final i1.Index idxPokemonMoveMoveId = i1.Index(
+    'idx_pokemon_move_move_id',
+    'CREATE INDEX idx_pokemon_move_move_id ON pokemon_move (move_id)',
+  );
+  final i1.Index idxPokemonSpeciesEvolutionChainId = i1.Index(
+    'idx_pokemon_species_evolution_chain_id',
+    'CREATE INDEX idx_pokemon_species_evolution_chain_id ON pokemon_species (evolution_chain_id)',
+  );
+  final i1.Index idxEvolutionSpeciesId = i1.Index(
+    'idx_evolution_species_id',
+    'CREATE INDEX idx_evolution_species_id ON evolution (species_id)',
+  );
+  final i1.Index idxPokemonFormPokemonId = i1.Index(
+    'idx_pokemon_form_pokemon_id',
+    'CREATE INDEX idx_pokemon_form_pokemon_id ON pokemon_form (pokemon_id)',
+  );
+  final i1.Index idxTriviaAnswerResultId = i1.Index(
+    'idx_trivia_answer_result_id',
+    'CREATE INDEX idx_trivia_answer_result_id ON trivia_answer (result_id)',
+  );
+}
+
+class Shape18 extends i0.VersionedTable {
+  Shape18({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get power =>
+      columnsByName['power']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get accuracy =>
+      columnsByName['accuracy']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get pp =>
+      columnsByName['pp']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get priority =>
+      columnsByName['priority']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get typeId =>
+      columnsByName['type_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get damageClass =>
+      columnsByName['damage_class']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get spanishName =>
+      columnsByName['spanish_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get flavorTextEs =>
+      columnsByName['flavor_text_es']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get flavorTextEn =>
+      columnsByName['flavor_text_en']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<int> _column_75(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'power',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_76(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'accuracy',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_77(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'pp',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_78(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'priority',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_79(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'type_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_80(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'damage_class',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_81(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'flavor_text_es',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_82(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'flavor_text_en',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
+  required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -2397,6 +2875,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from4To5(migrator, schema);
         return 5;
+      case 5:
+        final schema = Schema6(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from5To6(migrator, schema);
+        return 6;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -2408,11 +2891,13 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
+  required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
     from2To3: from2To3,
     from3To4: from3To4,
     from4To5: from4To5,
+    from5To6: from5To6,
   ),
 );

@@ -217,6 +217,42 @@ query PokemonDetail($id: Int!) {
 ''' +
       _catalogFields;
 
+  /// Datos de batalla de los movimientos de una ficha (v6). Va aparte de
+  /// `PokemonDetail` porque ahí cada movimiento llega una vez por juego y
+  /// método: con estos campos dentro, la respuesta se repetiría cientos de
+  /// veces.
+  ///
+  /// - `move_damage_class_id`: 1 = estado, 2 = físico, 3 = especial.
+  /// - `moveflavortexts` con `distinct_on`: solo la descripción del juego
+  ///   más reciente en cada idioma.
+  static const moveDetails = r'''
+query MoveDetails($ids: [Int!]) {
+  move(where: {id: {_in: $ids}}, order_by: {id: asc}) {
+    id
+    name
+    power
+    accuracy
+    pp
+    priority
+    type_id
+    move_damage_class_id
+    movenames(where: {language: {name: {_eq: "es"}}}) {
+      name
+    }
+    moveflavortexts(
+      where: {language: {name: {_in: ["es", "en"]}}}
+      order_by: [{language_id: asc}, {version_group_id: desc}]
+      distinct_on: language_id
+    ) {
+      flavor_text
+      language {
+        name
+      }
+    }
+  }
+}
+''';
+
   /// Consulta mínima para saber si el servicio responde (IND-02): pide un
   /// solo id, así que es barata y no depende de ningún dato en particular.
   static const health = r'''

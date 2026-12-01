@@ -5,8 +5,10 @@ import 'package:pokedex/core/database/app_database.dart';
 import 'package:pokedex/features/pokemon/data/mappers/pokemon_detail_mapper.dart';
 import 'package:pokedex/features/pokemon/data/mappers/pokemon_mapper.dart';
 import 'package:pokedex/features/pokemon/data/remote/dtos/pokemon_detail_dto.dart';
+import 'package:pokedex/features/pokemon/domain/entities/pokemon_detail.dart';
 
-import '../remote/pokemon_detail_dto_test.dart' show loadDetailFixture;
+import '../remote/pokemon_detail_dto_test.dart'
+    show loadDetailFixture, loadMoveDetailsFixture;
 
 /// Guardado y lectura de la ficha (RF-DET) con base en memoria y las
 /// respuestas reales de PokeAPI.
@@ -107,6 +109,66 @@ void main() {
 
     // Las variantes quedan en el catálogo, pero sin ficha descargada.
     expect(await db.pokemonDetailDao.detailFetchedAt(10251), isNull);
+  });
+
+  group('datos de batalla de los movimientos (v6)', () {
+    Future<List<PokemonMove>> movesAfter(
+      List<List<MoveDetailDto>> saves,
+    ) async {
+      final dto = loadDetailFixture('pokemon_detail_eevee');
+      for (final details in saves) {
+        await db.pokemonDetailDao.saveDetail(
+          PokemonDetailMapper.toRows(
+            dto,
+            fetchedAt: fetchedAt,
+            moveDetails: details,
+          ),
+        );
+      }
+      return PokemonDetailMapper.toEntity(
+        (await db.pokemonDetailDao.getDetail(133))!,
+      ).moves;
+    }
+
+    PokemonMove named(List<PokemonMove> moves, String name) =>
+        moves.firstWhere((m) => m.name == name);
+
+    test('los guarda y los lee con la ficha', () async {
+      final moves = await movesAfter([
+        loadMoveDetailsFixture('move_details_eevee'),
+      ]);
+
+      final tackle = named(moves, 'tackle');
+      expect(tackle.hasBattleData, isTrue);
+      expect(tackle.power, 40);
+      expect(tackle.accuracy, 100);
+      expect(tackle.pp, 35);
+      expect(tackle.typeId, 1);
+      expect(tackle.damageClass, 'physical');
+      expect(tackle.spanishName, 'Placaje');
+      expect(tackle.flavorText('es')!.language, 'es');
+      expect(tackle.flavorText('en')!.language, 'en');
+      // Sin saltos de línea del texto del juego.
+      expect(tackle.flavorTextEs, isNot(contains('\n')));
+
+      expect(named(moves, 'growl').damageClass, 'status');
+      expect(named(moves, 'swift').damageClass, 'special');
+      expect(named(moves, 'swift').accuracy, isNull);
+    });
+
+    test('sin datos de batalla, los movimientos quedan como antes', () async {
+      final moves = await movesAfter([const []]);
+      expect(moves, isNotEmpty);
+      expect(moves.every((m) => !m.hasBattleData), isTrue);
+    });
+
+    test('volver a guardar sin datos no borra los que había', () async {
+      final moves = await movesAfter([
+        loadMoveDetailsFixture('move_details_eevee'),
+        const [],
+      ]);
+      expect(named(moves, 'tackle').power, 40);
+    });
   });
 
   test('guardar dos veces no duplica filas', () async {

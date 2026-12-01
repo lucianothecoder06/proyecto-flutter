@@ -154,6 +154,15 @@ class PokemonMove {
     required this.versionGroup,
     required this.learnMethod,
     required this.level,
+    this.power,
+    this.accuracy,
+    this.pp,
+    this.priority,
+    this.typeId,
+    this.damageClass,
+    this.spanishName,
+    this.flavorTextEs,
+    this.flavorTextEn,
   });
 
   final int moveId;
@@ -169,8 +178,45 @@ class PokemonMove {
   /// Nivel al que lo aprende; 0 si [learnMethod] no es por nivel.
   final int level;
 
-  (int, String, int, String, String, int) get _key =>
-      (moveId, name, versionGroupId, versionGroup, learnMethod, level);
+  // Datos de batalla (v6). Todos nulos si la ficha se guardó sin ellos.
+
+  /// Nulo en los de estado o de poder variable.
+  final int? power;
+
+  /// Nulo si nunca falla.
+  final int? accuracy;
+  final int? pp;
+  final int? priority;
+
+  /// Id de tipo de PokeAPI (1 = normal … 18 = hada).
+  final int? typeId;
+
+  /// `physical`, `special` o `status`.
+  final String? damageClass;
+  final String? spanishName;
+  final String? flavorTextEs;
+  final String? flavorTextEn;
+
+  /// `true` si llegaron los datos de batalla.
+  bool get hasBattleData => typeId != null || damageClass != null;
+
+  /// Descripción en [language] (`es` o `en`) o, si no la hay, en el otro
+  /// idioma; con el idioma en que quedó, para avisar si no coincide.
+  ({String text, String language})? flavorText(String language) {
+    final es = flavorTextEs;
+    final en = flavorTextEn;
+    final preferred = language == 'en' ? en : es;
+    if (preferred != null) return (text: preferred, language: language);
+    if (language == 'en' && es != null) return (text: es, language: 'es');
+    if (language != 'en' && en != null) return (text: en, language: 'en');
+    return null;
+  }
+
+  Object get _key => (
+    (moveId, name, versionGroupId, versionGroup, learnMethod, level),
+    (power, accuracy, pp, priority, typeId, damageClass),
+    (spanishName, flavorTextEs, flavorTextEn),
+  );
 
   @override
   bool operator ==(Object other) => other is PokemonMove && other._key == _key;

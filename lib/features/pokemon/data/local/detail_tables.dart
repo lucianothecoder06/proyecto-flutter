@@ -78,6 +78,9 @@ class PokemonAbilityEntries extends Table {
   Set<Column<Object>> get primaryKey => {pokemonId, slot};
 }
 
+/// Un movimiento con sus datos de batalla (v6). Todo lo que no es `id` ni
+/// `name` es opcional: llega en una consulta aparte (`MoveDetails`) y, si
+/// esa falla, la ficha se guarda igual sin ellos.
 @DataClassName('MoveRow')
 class MoveEntries extends Table {
   @override
@@ -85,6 +88,25 @@ class MoveEntries extends Table {
 
   IntColumn get id => integer()();
   TextColumn get name => text()();
+
+  /// Nulo en los movimientos de estado (Gruñido) o de poder variable.
+  IntColumn get power => integer().nullable()();
+
+  /// Nulo si nunca falla (Golpe aéreo).
+  IntColumn get accuracy => integer().nullable()();
+  IntColumn get pp => integer().nullable()();
+  IntColumn get priority => integer().nullable()();
+
+  /// Id de tipo de PokeAPI (1 = normal … 18 = hada).
+  IntColumn get typeId => integer().nullable()();
+
+  /// `physical`, `special` o `status`.
+  TextColumn get damageClass => text().nullable()();
+  TextColumn get spanishName => text().nullable()();
+
+  /// Descripción del juego más reciente que la tenga, en cada idioma.
+  TextColumn get flavorTextEs => text().nullable()();
+  TextColumn get flavorTextEn => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

@@ -3103,8 +3103,113 @@ class $MoveEntriesTable extends MoveEntries
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _powerMeta = const VerificationMeta('power');
   @override
-  List<GeneratedColumn> get $columns => [id, name];
+  late final GeneratedColumn<int> power = GeneratedColumn<int>(
+    'power',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accuracyMeta = const VerificationMeta(
+    'accuracy',
+  );
+  @override
+  late final GeneratedColumn<int> accuracy = GeneratedColumn<int>(
+    'accuracy',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ppMeta = const VerificationMeta('pp');
+  @override
+  late final GeneratedColumn<int> pp = GeneratedColumn<int>(
+    'pp',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<int> priority = GeneratedColumn<int>(
+    'priority',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _typeIdMeta = const VerificationMeta('typeId');
+  @override
+  late final GeneratedColumn<int> typeId = GeneratedColumn<int>(
+    'type_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _damageClassMeta = const VerificationMeta(
+    'damageClass',
+  );
+  @override
+  late final GeneratedColumn<String> damageClass = GeneratedColumn<String>(
+    'damage_class',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _spanishNameMeta = const VerificationMeta(
+    'spanishName',
+  );
+  @override
+  late final GeneratedColumn<String> spanishName = GeneratedColumn<String>(
+    'spanish_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _flavorTextEsMeta = const VerificationMeta(
+    'flavorTextEs',
+  );
+  @override
+  late final GeneratedColumn<String> flavorTextEs = GeneratedColumn<String>(
+    'flavor_text_es',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _flavorTextEnMeta = const VerificationMeta(
+    'flavorTextEn',
+  );
+  @override
+  late final GeneratedColumn<String> flavorTextEn = GeneratedColumn<String>(
+    'flavor_text_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    power,
+    accuracy,
+    pp,
+    priority,
+    typeId,
+    damageClass,
+    spanishName,
+    flavorTextEs,
+    flavorTextEn,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3128,6 +3233,69 @@ class $MoveEntriesTable extends MoveEntries
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
+    if (data.containsKey('power')) {
+      context.handle(
+        _powerMeta,
+        power.isAcceptableOrUnknown(data['power']!, _powerMeta),
+      );
+    }
+    if (data.containsKey('accuracy')) {
+      context.handle(
+        _accuracyMeta,
+        accuracy.isAcceptableOrUnknown(data['accuracy']!, _accuracyMeta),
+      );
+    }
+    if (data.containsKey('pp')) {
+      context.handle(_ppMeta, pp.isAcceptableOrUnknown(data['pp']!, _ppMeta));
+    }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
+      );
+    }
+    if (data.containsKey('type_id')) {
+      context.handle(
+        _typeIdMeta,
+        typeId.isAcceptableOrUnknown(data['type_id']!, _typeIdMeta),
+      );
+    }
+    if (data.containsKey('damage_class')) {
+      context.handle(
+        _damageClassMeta,
+        damageClass.isAcceptableOrUnknown(
+          data['damage_class']!,
+          _damageClassMeta,
+        ),
+      );
+    }
+    if (data.containsKey('spanish_name')) {
+      context.handle(
+        _spanishNameMeta,
+        spanishName.isAcceptableOrUnknown(
+          data['spanish_name']!,
+          _spanishNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('flavor_text_es')) {
+      context.handle(
+        _flavorTextEsMeta,
+        flavorTextEs.isAcceptableOrUnknown(
+          data['flavor_text_es']!,
+          _flavorTextEsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('flavor_text_en')) {
+      context.handle(
+        _flavorTextEnMeta,
+        flavorTextEn.isAcceptableOrUnknown(
+          data['flavor_text_en']!,
+          _flavorTextEnMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3145,6 +3313,42 @@ class $MoveEntriesTable extends MoveEntries
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      power: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}power'],
+      ),
+      accuracy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}accuracy'],
+      ),
+      pp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pp'],
+      ),
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}priority'],
+      ),
+      typeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}type_id'],
+      ),
+      damageClass: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}damage_class'],
+      ),
+      spanishName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}spanish_name'],
+      ),
+      flavorTextEs: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}flavor_text_es'],
+      ),
+      flavorTextEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}flavor_text_en'],
+      ),
     );
   }
 
@@ -3157,17 +3361,103 @@ class $MoveEntriesTable extends MoveEntries
 class MoveRow extends DataClass implements Insertable<MoveRow> {
   final int id;
   final String name;
-  const MoveRow({required this.id, required this.name});
+
+  /// Nulo en los movimientos de estado (Gruñido) o de poder variable.
+  final int? power;
+
+  /// Nulo si nunca falla (Golpe aéreo).
+  final int? accuracy;
+  final int? pp;
+  final int? priority;
+
+  /// Id de tipo de PokeAPI (1 = normal … 18 = hada).
+  final int? typeId;
+
+  /// `physical`, `special` o `status`.
+  final String? damageClass;
+  final String? spanishName;
+
+  /// Descripción del juego más reciente que la tenga, en cada idioma.
+  final String? flavorTextEs;
+  final String? flavorTextEn;
+  const MoveRow({
+    required this.id,
+    required this.name,
+    this.power,
+    this.accuracy,
+    this.pp,
+    this.priority,
+    this.typeId,
+    this.damageClass,
+    this.spanishName,
+    this.flavorTextEs,
+    this.flavorTextEn,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
+    if (!nullToAbsent || power != null) {
+      map['power'] = Variable<int>(power);
+    }
+    if (!nullToAbsent || accuracy != null) {
+      map['accuracy'] = Variable<int>(accuracy);
+    }
+    if (!nullToAbsent || pp != null) {
+      map['pp'] = Variable<int>(pp);
+    }
+    if (!nullToAbsent || priority != null) {
+      map['priority'] = Variable<int>(priority);
+    }
+    if (!nullToAbsent || typeId != null) {
+      map['type_id'] = Variable<int>(typeId);
+    }
+    if (!nullToAbsent || damageClass != null) {
+      map['damage_class'] = Variable<String>(damageClass);
+    }
+    if (!nullToAbsent || spanishName != null) {
+      map['spanish_name'] = Variable<String>(spanishName);
+    }
+    if (!nullToAbsent || flavorTextEs != null) {
+      map['flavor_text_es'] = Variable<String>(flavorTextEs);
+    }
+    if (!nullToAbsent || flavorTextEn != null) {
+      map['flavor_text_en'] = Variable<String>(flavorTextEn);
+    }
     return map;
   }
 
   MoveEntriesCompanion toCompanion(bool nullToAbsent) {
-    return MoveEntriesCompanion(id: Value(id), name: Value(name));
+    return MoveEntriesCompanion(
+      id: Value(id),
+      name: Value(name),
+      power: power == null && nullToAbsent
+          ? const Value.absent()
+          : Value(power),
+      accuracy: accuracy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accuracy),
+      pp: pp == null && nullToAbsent ? const Value.absent() : Value(pp),
+      priority: priority == null && nullToAbsent
+          ? const Value.absent()
+          : Value(priority),
+      typeId: typeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(typeId),
+      damageClass: damageClass == null && nullToAbsent
+          ? const Value.absent()
+          : Value(damageClass),
+      spanishName: spanishName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spanishName),
+      flavorTextEs: flavorTextEs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(flavorTextEs),
+      flavorTextEn: flavorTextEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(flavorTextEn),
+    );
   }
 
   factory MoveRow.fromJson(
@@ -3178,6 +3468,15 @@ class MoveRow extends DataClass implements Insertable<MoveRow> {
     return MoveRow(
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
+      power: serializer.fromJson<int?>(json['power']),
+      accuracy: serializer.fromJson<int?>(json['accuracy']),
+      pp: serializer.fromJson<int?>(json['pp']),
+      priority: serializer.fromJson<int?>(json['priority']),
+      typeId: serializer.fromJson<int?>(json['typeId']),
+      damageClass: serializer.fromJson<String?>(json['damageClass']),
+      spanishName: serializer.fromJson<String?>(json['spanishName']),
+      flavorTextEs: serializer.fromJson<String?>(json['flavorTextEs']),
+      flavorTextEn: serializer.fromJson<String?>(json['flavorTextEn']),
     );
   }
   @override
@@ -3186,15 +3485,64 @@ class MoveRow extends DataClass implements Insertable<MoveRow> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
+      'power': serializer.toJson<int?>(power),
+      'accuracy': serializer.toJson<int?>(accuracy),
+      'pp': serializer.toJson<int?>(pp),
+      'priority': serializer.toJson<int?>(priority),
+      'typeId': serializer.toJson<int?>(typeId),
+      'damageClass': serializer.toJson<String?>(damageClass),
+      'spanishName': serializer.toJson<String?>(spanishName),
+      'flavorTextEs': serializer.toJson<String?>(flavorTextEs),
+      'flavorTextEn': serializer.toJson<String?>(flavorTextEn),
     };
   }
 
-  MoveRow copyWith({int? id, String? name}) =>
-      MoveRow(id: id ?? this.id, name: name ?? this.name);
+  MoveRow copyWith({
+    int? id,
+    String? name,
+    Value<int?> power = const Value.absent(),
+    Value<int?> accuracy = const Value.absent(),
+    Value<int?> pp = const Value.absent(),
+    Value<int?> priority = const Value.absent(),
+    Value<int?> typeId = const Value.absent(),
+    Value<String?> damageClass = const Value.absent(),
+    Value<String?> spanishName = const Value.absent(),
+    Value<String?> flavorTextEs = const Value.absent(),
+    Value<String?> flavorTextEn = const Value.absent(),
+  }) => MoveRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    power: power.present ? power.value : this.power,
+    accuracy: accuracy.present ? accuracy.value : this.accuracy,
+    pp: pp.present ? pp.value : this.pp,
+    priority: priority.present ? priority.value : this.priority,
+    typeId: typeId.present ? typeId.value : this.typeId,
+    damageClass: damageClass.present ? damageClass.value : this.damageClass,
+    spanishName: spanishName.present ? spanishName.value : this.spanishName,
+    flavorTextEs: flavorTextEs.present ? flavorTextEs.value : this.flavorTextEs,
+    flavorTextEn: flavorTextEn.present ? flavorTextEn.value : this.flavorTextEn,
+  );
   MoveRow copyWithCompanion(MoveEntriesCompanion data) {
     return MoveRow(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
+      power: data.power.present ? data.power.value : this.power,
+      accuracy: data.accuracy.present ? data.accuracy.value : this.accuracy,
+      pp: data.pp.present ? data.pp.value : this.pp,
+      priority: data.priority.present ? data.priority.value : this.priority,
+      typeId: data.typeId.present ? data.typeId.value : this.typeId,
+      damageClass: data.damageClass.present
+          ? data.damageClass.value
+          : this.damageClass,
+      spanishName: data.spanishName.present
+          ? data.spanishName.value
+          : this.spanishName,
+      flavorTextEs: data.flavorTextEs.present
+          ? data.flavorTextEs.value
+          : this.flavorTextEs,
+      flavorTextEn: data.flavorTextEn.present
+          ? data.flavorTextEn.value
+          : this.flavorTextEn,
     );
   }
 
@@ -3202,42 +3550,143 @@ class MoveRow extends DataClass implements Insertable<MoveRow> {
   String toString() {
     return (StringBuffer('MoveRow(')
           ..write('id: $id, ')
-          ..write('name: $name')
+          ..write('name: $name, ')
+          ..write('power: $power, ')
+          ..write('accuracy: $accuracy, ')
+          ..write('pp: $pp, ')
+          ..write('priority: $priority, ')
+          ..write('typeId: $typeId, ')
+          ..write('damageClass: $damageClass, ')
+          ..write('spanishName: $spanishName, ')
+          ..write('flavorTextEs: $flavorTextEs, ')
+          ..write('flavorTextEn: $flavorTextEn')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    power,
+    accuracy,
+    pp,
+    priority,
+    typeId,
+    damageClass,
+    spanishName,
+    flavorTextEs,
+    flavorTextEn,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is MoveRow && other.id == this.id && other.name == this.name);
+      (other is MoveRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.power == this.power &&
+          other.accuracy == this.accuracy &&
+          other.pp == this.pp &&
+          other.priority == this.priority &&
+          other.typeId == this.typeId &&
+          other.damageClass == this.damageClass &&
+          other.spanishName == this.spanishName &&
+          other.flavorTextEs == this.flavorTextEs &&
+          other.flavorTextEn == this.flavorTextEn);
 }
 
 class MoveEntriesCompanion extends UpdateCompanion<MoveRow> {
   final Value<int> id;
   final Value<String> name;
+  final Value<int?> power;
+  final Value<int?> accuracy;
+  final Value<int?> pp;
+  final Value<int?> priority;
+  final Value<int?> typeId;
+  final Value<String?> damageClass;
+  final Value<String?> spanishName;
+  final Value<String?> flavorTextEs;
+  final Value<String?> flavorTextEn;
   const MoveEntriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
+    this.power = const Value.absent(),
+    this.accuracy = const Value.absent(),
+    this.pp = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.typeId = const Value.absent(),
+    this.damageClass = const Value.absent(),
+    this.spanishName = const Value.absent(),
+    this.flavorTextEs = const Value.absent(),
+    this.flavorTextEn = const Value.absent(),
   });
   MoveEntriesCompanion.insert({
     this.id = const Value.absent(),
     required String name,
+    this.power = const Value.absent(),
+    this.accuracy = const Value.absent(),
+    this.pp = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.typeId = const Value.absent(),
+    this.damageClass = const Value.absent(),
+    this.spanishName = const Value.absent(),
+    this.flavorTextEs = const Value.absent(),
+    this.flavorTextEn = const Value.absent(),
   }) : name = Value(name);
   static Insertable<MoveRow> custom({
     Expression<int>? id,
     Expression<String>? name,
+    Expression<int>? power,
+    Expression<int>? accuracy,
+    Expression<int>? pp,
+    Expression<int>? priority,
+    Expression<int>? typeId,
+    Expression<String>? damageClass,
+    Expression<String>? spanishName,
+    Expression<String>? flavorTextEs,
+    Expression<String>? flavorTextEn,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
+      if (power != null) 'power': power,
+      if (accuracy != null) 'accuracy': accuracy,
+      if (pp != null) 'pp': pp,
+      if (priority != null) 'priority': priority,
+      if (typeId != null) 'type_id': typeId,
+      if (damageClass != null) 'damage_class': damageClass,
+      if (spanishName != null) 'spanish_name': spanishName,
+      if (flavorTextEs != null) 'flavor_text_es': flavorTextEs,
+      if (flavorTextEn != null) 'flavor_text_en': flavorTextEn,
     });
   }
 
-  MoveEntriesCompanion copyWith({Value<int>? id, Value<String>? name}) {
-    return MoveEntriesCompanion(id: id ?? this.id, name: name ?? this.name);
+  MoveEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int?>? power,
+    Value<int?>? accuracy,
+    Value<int?>? pp,
+    Value<int?>? priority,
+    Value<int?>? typeId,
+    Value<String?>? damageClass,
+    Value<String?>? spanishName,
+    Value<String?>? flavorTextEs,
+    Value<String?>? flavorTextEn,
+  }) {
+    return MoveEntriesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      power: power ?? this.power,
+      accuracy: accuracy ?? this.accuracy,
+      pp: pp ?? this.pp,
+      priority: priority ?? this.priority,
+      typeId: typeId ?? this.typeId,
+      damageClass: damageClass ?? this.damageClass,
+      spanishName: spanishName ?? this.spanishName,
+      flavorTextEs: flavorTextEs ?? this.flavorTextEs,
+      flavorTextEn: flavorTextEn ?? this.flavorTextEn,
+    );
   }
 
   @override
@@ -3249,6 +3698,33 @@ class MoveEntriesCompanion extends UpdateCompanion<MoveRow> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
+    if (power.present) {
+      map['power'] = Variable<int>(power.value);
+    }
+    if (accuracy.present) {
+      map['accuracy'] = Variable<int>(accuracy.value);
+    }
+    if (pp.present) {
+      map['pp'] = Variable<int>(pp.value);
+    }
+    if (priority.present) {
+      map['priority'] = Variable<int>(priority.value);
+    }
+    if (typeId.present) {
+      map['type_id'] = Variable<int>(typeId.value);
+    }
+    if (damageClass.present) {
+      map['damage_class'] = Variable<String>(damageClass.value);
+    }
+    if (spanishName.present) {
+      map['spanish_name'] = Variable<String>(spanishName.value);
+    }
+    if (flavorTextEs.present) {
+      map['flavor_text_es'] = Variable<String>(flavorTextEs.value);
+    }
+    if (flavorTextEn.present) {
+      map['flavor_text_en'] = Variable<String>(flavorTextEn.value);
+    }
     return map;
   }
 
@@ -3256,7 +3732,16 @@ class MoveEntriesCompanion extends UpdateCompanion<MoveRow> {
   String toString() {
     return (StringBuffer('MoveEntriesCompanion(')
           ..write('id: $id, ')
-          ..write('name: $name')
+          ..write('name: $name, ')
+          ..write('power: $power, ')
+          ..write('accuracy: $accuracy, ')
+          ..write('pp: $pp, ')
+          ..write('priority: $priority, ')
+          ..write('typeId: $typeId, ')
+          ..write('damageClass: $damageClass, ')
+          ..write('spanishName: $spanishName, ')
+          ..write('flavorTextEs: $flavorTextEs, ')
+          ..write('flavorTextEn: $flavorTextEn')
           ..write(')'))
         .toString();
   }
@@ -11198,9 +11683,33 @@ typedef $$PokemonAbilityEntriesTableProcessedTableManager =
       PrefetchHooks Function({bool pokemonId, bool abilityId})
     >;
 typedef $$MoveEntriesTableCreateCompanionBuilder =
-    MoveEntriesCompanion Function({Value<int> id, required String name});
+    MoveEntriesCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<int?> power,
+      Value<int?> accuracy,
+      Value<int?> pp,
+      Value<int?> priority,
+      Value<int?> typeId,
+      Value<String?> damageClass,
+      Value<String?> spanishName,
+      Value<String?> flavorTextEs,
+      Value<String?> flavorTextEn,
+    });
 typedef $$MoveEntriesTableUpdateCompanionBuilder =
-    MoveEntriesCompanion Function({Value<int> id, Value<String> name});
+    MoveEntriesCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int?> power,
+      Value<int?> accuracy,
+      Value<int?> pp,
+      Value<int?> priority,
+      Value<int?> typeId,
+      Value<String?> damageClass,
+      Value<String?> spanishName,
+      Value<String?> flavorTextEs,
+      Value<String?> flavorTextEn,
+    });
 
 final class $$MoveEntriesTableReferences
     extends BaseReferences<_$AppDatabase, $MoveEntriesTable, MoveRow> {
@@ -11244,6 +11753,51 @@ class $$MoveEntriesTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get power => $composableBuilder(
+    column: $table.power,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get accuracy => $composableBuilder(
+    column: $table.accuracy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pp => $composableBuilder(
+    column: $table.pp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get typeId => $composableBuilder(
+    column: $table.typeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get damageClass => $composableBuilder(
+    column: $table.damageClass,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get spanishName => $composableBuilder(
+    column: $table.spanishName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get flavorTextEs => $composableBuilder(
+    column: $table.flavorTextEs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get flavorTextEn => $composableBuilder(
+    column: $table.flavorTextEn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11291,6 +11845,51 @@ class $$MoveEntriesTableOrderingComposer
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get power => $composableBuilder(
+    column: $table.power,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get accuracy => $composableBuilder(
+    column: $table.accuracy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pp => $composableBuilder(
+    column: $table.pp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get typeId => $composableBuilder(
+    column: $table.typeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get damageClass => $composableBuilder(
+    column: $table.damageClass,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get spanishName => $composableBuilder(
+    column: $table.spanishName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get flavorTextEs => $composableBuilder(
+    column: $table.flavorTextEs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get flavorTextEn => $composableBuilder(
+    column: $table.flavorTextEn,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MoveEntriesTableAnnotationComposer
@@ -11307,6 +11906,41 @@ class $$MoveEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get power =>
+      $composableBuilder(column: $table.power, builder: (column) => column);
+
+  GeneratedColumn<int> get accuracy =>
+      $composableBuilder(column: $table.accuracy, builder: (column) => column);
+
+  GeneratedColumn<int> get pp =>
+      $composableBuilder(column: $table.pp, builder: (column) => column);
+
+  GeneratedColumn<int> get priority =>
+      $composableBuilder(column: $table.priority, builder: (column) => column);
+
+  GeneratedColumn<int> get typeId =>
+      $composableBuilder(column: $table.typeId, builder: (column) => column);
+
+  GeneratedColumn<String> get damageClass => $composableBuilder(
+    column: $table.damageClass,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get spanishName => $composableBuilder(
+    column: $table.spanishName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get flavorTextEs => $composableBuilder(
+    column: $table.flavorTextEs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get flavorTextEn => $composableBuilder(
+    column: $table.flavorTextEn,
+    builder: (column) => column,
+  );
 
   Expression<T> pokemonMoveEntriesRefs<T extends Object>(
     Expression<T> Function($$PokemonMoveEntriesTableAnnotationComposer a) f,
@@ -11361,14 +11995,58 @@ class $$MoveEntriesTableTableManager
               $$MoveEntriesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$MoveEntriesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> name = const Value.absent(),
-          }) => MoveEntriesCompanion(id: id, name: name),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String name,
-          }) => MoveEntriesCompanion.insert(id: id, name: name),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int?> power = const Value.absent(),
+                Value<int?> accuracy = const Value.absent(),
+                Value<int?> pp = const Value.absent(),
+                Value<int?> priority = const Value.absent(),
+                Value<int?> typeId = const Value.absent(),
+                Value<String?> damageClass = const Value.absent(),
+                Value<String?> spanishName = const Value.absent(),
+                Value<String?> flavorTextEs = const Value.absent(),
+                Value<String?> flavorTextEn = const Value.absent(),
+              }) => MoveEntriesCompanion(
+                id: id,
+                name: name,
+                power: power,
+                accuracy: accuracy,
+                pp: pp,
+                priority: priority,
+                typeId: typeId,
+                damageClass: damageClass,
+                spanishName: spanishName,
+                flavorTextEs: flavorTextEs,
+                flavorTextEn: flavorTextEn,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<int?> power = const Value.absent(),
+                Value<int?> accuracy = const Value.absent(),
+                Value<int?> pp = const Value.absent(),
+                Value<int?> priority = const Value.absent(),
+                Value<int?> typeId = const Value.absent(),
+                Value<String?> damageClass = const Value.absent(),
+                Value<String?> spanishName = const Value.absent(),
+                Value<String?> flavorTextEs = const Value.absent(),
+                Value<String?> flavorTextEn = const Value.absent(),
+              }) => MoveEntriesCompanion.insert(
+                id: id,
+                name: name,
+                power: power,
+                accuracy: accuracy,
+                pp: pp,
+                priority: priority,
+                typeId: typeId,
+                damageClass: damageClass,
+                spanishName: spanishName,
+                flavorTextEs: flavorTextEs,
+                flavorTextEn: flavorTextEn,
+              ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (

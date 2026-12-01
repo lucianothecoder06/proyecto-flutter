@@ -11,6 +11,7 @@ import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/favorites_repository.dart';
 import 'package:pokedex/features/pokemon/presentation/pages/pokemon_detail_page.dart';
 import 'package:pokedex/features/pokemon/presentation/providers/share_provider.dart';
+import 'package:pokedex/features/pokemon/presentation/widgets/detail/move_level_path.dart';
 import 'package:pokedex/features/pokemon/presentation/widgets/detail/moves_section.dart';
 import 'package:pokedex/features/pokemon/presentation/widgets/pokemon_sprite.dart';
 
@@ -254,6 +255,211 @@ void main() {
       lessThan(500),
       reason: 'solo se construyen las filas visibles',
     );
+  });
+
+  group('RF-DET-05: ruta por nivel y tarjetas de movimientos', () {
+    PokemonMove battle(
+      String name,
+      int level, {
+      String method = 'level-up',
+      int? power,
+      int? accuracy = 100,
+    }) => PokemonMove(
+      moveId: name.length,
+      name: name,
+      versionGroupId: 25,
+      versionGroup: 'scarlet-violet',
+      learnMethod: method,
+      level: level,
+      power: power,
+      accuracy: accuracy,
+      pp: 25,
+      priority: 0,
+      typeId: 12,
+      damageClass: power == null ? 'status' : 'special',
+      spanishName: name == 'vine-whip' ? 'Látigo Cepa' : null,
+      flavorTextEs: 'Azota con lianas finas.',
+    );
+
+    final moves = [
+      battle('tackle', 1, power: 40),
+      battle('vine-whip', 9, power: 45),
+      battle('solar-beam', 0, method: 'machine', power: 120),
+    ];
+
+    Map<String, bool> lockedByName(WidgetTester tester) => {
+      for (final t in tester.widgetList<MoveTile>(find.byType(MoveTile)))
+        t.move.name: isMoveLocked(t.move, t.trainerLevel),
+    };
+
+    testWidgets('empieza en nivel 1 y subirlo desbloquea movimientos', (
+      tester,
+    ) async {
+      await pumpDetail(tester, fullDetail(moves: moves));
+
+      expect(find.text('Nivel de tu Pokémon: 1'), findsOneWidget);
+      expect(find.text('1 de 2 desbloqueados'), findsOneWidget);
+      expect(find.text('Próximo: Látigo Cepa · ¡a 8 niveles!'), findsOneWidget);
+      expect(lockedByName(tester), {
+        'tackle': false,
+        'vine-whip': true,
+        // Las MT no dependen del nivel.
+        'solar-beam': false,
+      });
+
+      await tester.drag(find.byType(Slider), const Offset(2000, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nivel de tu Pokémon: 100'), findsOneWidget);
+      expect(find.text('2 de 2 desbloqueados'), findsOneWidget);
+      expect(find.text('¡Todos desbloqueados!'), findsOneWidget);
+      expect(lockedByName(tester).values, everyElement(isFalse));
+    });
+
+    testWidgets('con el filtro MT no hay deslizador ni bloqueos', (
+      tester,
+    ) async {
+      await pumpDetail(tester, fullDetail(moves: moves));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'MT'));
+      await tester.pump();
+
+      expect(find.byType(Slider), findsNothing);
+      expect(lockedByName(tester), {'solar-beam': false});
+    });
+
+    testWidgets('la tarjeta muestra tipo, poder y precisión', (tester) async {
+      await pumpDetail(tester, fullDetail(moves: moves));
+
+      final tackle = find.widgetWithText(MoveTile, 'Tackle');
+      expect(
+        find.descendant(of: tackle, matching: find.text('Planta')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: tackle, matching: find.text('Poder 40 · 100 %')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tocar una tarjeta abre la hoja con el detalle', (
+      tester,
+    ) async {
+      await pumpDetail(tester, fullDetail(moves: moves));
+
+      await tester.tap(find.widgetWithText(MoveTile, 'Látigo Cepa'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(MoveSheet);
+      expect(sheet, findsOneWidget);
+      for (final text in ['45', '100 %', '25', '0', 'Especial']) {
+        expect(
+          find.descendant(of: sheet, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.text('Azota con lianas finas.'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('sin datos de batalla se ve como antes y la hoja lo dice', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        fullDetail(moves: [move('tackle', 'level-up', 1)]),
+      );
+
+      expect(
+        find.descendant(of: find.byType(MoveTile), matching: find.text('—')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(MoveTile));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sin datos de batalla'), findsOneWidget);
+    });
+
+    testWidgets('RNF-ACC: con el texto al 200 % en un teléfono angosto no '
+        'desborda', (tester) async {
+      tester.view.physicalSize = const Size(320, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 2400),
+              textScaler: TextScaler.linear(2),
+            ),
+            child: Scaffold(
+              body: ListView(
+                children: [
+                  MoveLevelPath(moves: moves, level: 1, onChanged: (_) {}),
+                  for (final m in moves) MoveTile(move: m, trainerLevel: 1),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byType(MoveTile).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('RNF-ACC: el deslizador tiene área táctil de 48 dp', (
+      tester,
+    ) async {
+      await pumpDetail(tester, fullDetail(moves: moves));
+      expect(
+        tester.getSize(find.byType(Slider)).height,
+        greaterThanOrEqualTo(48),
+      );
+      expect(
+        tester.getSize(find.byType(MoveTile).first).height,
+        greaterThanOrEqualTo(48),
+      );
+    });
+
+    testWidgets('RNF-ACC: con «quitar animaciones» desbloquea sin animar', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpDetail(tester, fullDetail(moves: moves));
+
+      await tester.drag(find.byType(Slider), const Offset(2000, 0));
+      await tester.pump();
+      expect(find.text('¡Todos desbloqueados!'), findsOneWidget);
+      // Las animaciones propias de las tarjetas duran cero.
+      for (final o in tester.widgetList<AnimatedOpacity>(
+        find.descendant(
+          of: find.byType(MoveTile),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      )) {
+        expect(o.duration, Duration.zero);
+      }
+      for (final s in tester.widgetList<AnimatedSwitcher>(
+        find.descendant(
+          of: find.byType(MoveTile),
+          matching: find.byType(AnimatedSwitcher),
+        ),
+      )) {
+        expect(s.duration, Duration.zero);
+      }
+    });
   });
 
   testWidgets('RF-DET-07: altura, peso y grupos huevo en español', (

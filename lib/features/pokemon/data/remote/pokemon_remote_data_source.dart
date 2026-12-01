@@ -127,6 +127,25 @@ class PokemonRemoteDataSource {
     return detail;
   }
 
+  /// Datos de batalla de los movimientos [ids] (v6): tipo, poder, precisión,
+  /// PP, clase, nombre en español y descripción. Son pocos KB (un registro
+  /// por movimiento), así que se decodifica aquí mismo.
+  Future<List<MoveDetailDto>> fetchMoveDetails(List<int> ids) async {
+    if (ids.isEmpty) return const [];
+    const operationName = 'MoveDetails';
+    final response = await _post(
+      PokemonQueries.moveDetails,
+      operationName: operationName,
+      variables: {'ids': ids},
+    );
+    final data = _unwrap(
+      response.data,
+      operationName: operationName,
+      statusCode: response.statusCode,
+    );
+    return _parse(() => readList(data, 'move', MoveDetailDto.fromJson));
+  }
+
   /// `true` si PokeAPI responde a la consulta mínima (IND-02). No lanza.
   Future<bool> checkHealth() async {
     try {

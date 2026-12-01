@@ -536,6 +536,114 @@ abstract class AppLocalizations {
   /// **'Movimientos'**
   String get sectionMoves;
 
+  /// No description provided for @moveLevelSlider.
+  ///
+  /// In es, this message translates to:
+  /// **'Nivel de tu Pokémon: {level}'**
+  String moveLevelSlider(int level);
+
+  /// No description provided for @moveNextUnlock.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximo: {name} · {levels, plural, =1{¡a 1 nivel!} other{¡a {levels} niveles!}}'**
+  String moveNextUnlock(String name, int levels);
+
+  /// No description provided for @moveAllUnlocked.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Todos desbloqueados!'**
+  String get moveAllUnlocked;
+
+  /// No description provided for @moveUnlockedCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{unlocked} de {total} desbloqueados'**
+  String moveUnlockedCount(int unlocked, int total);
+
+  /// No description provided for @moveLocked.
+  ///
+  /// In es, this message translates to:
+  /// **'Se desbloquea al nivel {level}'**
+  String moveLocked(int level);
+
+  /// No description provided for @moveUnlocked.
+  ///
+  /// In es, this message translates to:
+  /// **'Desbloqueado'**
+  String get moveUnlocked;
+
+  /// No description provided for @movePower.
+  ///
+  /// In es, this message translates to:
+  /// **'Poder'**
+  String get movePower;
+
+  /// No description provided for @moveAccuracy.
+  ///
+  /// In es, this message translates to:
+  /// **'Precisión'**
+  String get moveAccuracy;
+
+  /// No description provided for @movePP.
+  ///
+  /// In es, this message translates to:
+  /// **'PP'**
+  String get movePP;
+
+  /// No description provided for @movePriority.
+  ///
+  /// In es, this message translates to:
+  /// **'Prioridad'**
+  String get movePriority;
+
+  /// No description provided for @moveType.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo'**
+  String get moveType;
+
+  /// No description provided for @moveCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Clase'**
+  String get moveCategory;
+
+  /// No description provided for @moveNeverMisses.
+  ///
+  /// In es, this message translates to:
+  /// **'No falla'**
+  String get moveNeverMisses;
+
+  /// No description provided for @moveLearnedBy.
+  ///
+  /// In es, this message translates to:
+  /// **'Cómo lo aprende'**
+  String get moveLearnedBy;
+
+  /// No description provided for @damagePhysical.
+  ///
+  /// In es, this message translates to:
+  /// **'Físico'**
+  String get damagePhysical;
+
+  /// No description provided for @damageSpecial.
+  ///
+  /// In es, this message translates to:
+  /// **'Especial'**
+  String get damageSpecial;
+
+  /// No description provided for @damageStatus.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado'**
+  String get damageStatus;
+
+  /// No description provided for @moveNoBattleData.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin datos de batalla todavía. Se descargan la próxima vez que se actualice la ficha con conexión.'**
+  String get moveNoBattleData;
+
   /// No description provided for @noMovesForFilter.
   ///
   /// In es, this message translates to:
@@ -1123,6 +1231,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Hace que toda petición a PokeAPI falle, sin tocar la red. El indicador pasa a «Servicio no disponible».'**
   String get simulateOutageHelp;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In es, this message translates to:
+  /// **'Acerca de'**
+  String get settingsAbout;
+
+  /// No description provided for @settingsMadeBy.
+  ///
+  /// In es, this message translates to:
+  /// **'Hecho por'**
+  String get settingsMadeBy;
 
   /// No description provided for @onboardingReplay.
   ///

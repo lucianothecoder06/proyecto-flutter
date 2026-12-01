@@ -12,6 +12,7 @@ import 'local/pokemon_detail_dao.dart';
 import 'mappers/pokemon_detail_mapper.dart';
 import 'mappers/pokemon_mapper.dart';
 import 'sync/catalog_integrity.dart';
+import 'remote/dtos/pokemon_detail_dto.dart';
 import 'remote/pokemon_remote_data_source.dart';
 import 'sync/sync_coordinator.dart';
 
@@ -195,11 +196,27 @@ class PokemonRepositoryImpl implements PokemonRepository {
 
     // La fuente remota ya traduce todo a Failure.
     final dto = await _remote.fetchPokemonDetail(id);
-    final rows = PokemonDetailMapper.toRows(dto, fetchedAt: _now());
+    final rows = PokemonDetailMapper.toRows(
+      dto,
+      fetchedAt: _now(),
+      moveDetails: await _moveDetails(dto),
+    );
     await _storage(
       () => _detailDao.saveDetail(rows),
       'No se pudo guardar la ficha del Pokémon $id',
     );
+  }
+
+  /// Datos de batalla de los movimientos de [dto]. Son opcionales: si la
+  /// consulta falla, la ficha se guarda igual y sus tarjetas muestran solo
+  /// nombre y nivel, como antes de la v6.
+  Future<List<MoveDetailDto>> _moveDetails(PokemonDetailDto dto) async {
+    final ids = {for (final m in dto.moves) m.moveId}.toList()..sort();
+    try {
+      return await _remote.fetchMoveDetails(ids);
+    } on Failure {
+      return const [];
+    }
   }
 
   @override

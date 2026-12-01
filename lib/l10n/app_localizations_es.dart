@@ -256,6 +256,75 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sectionMoves => 'Movimientos';
 
   @override
+  String moveLevelSlider(int level) {
+    return 'Nivel de tu Pokémon: $level';
+  }
+
+  @override
+  String moveNextUnlock(String name, int levels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      levels,
+      locale: localeName,
+      other: '¡a $levels niveles!',
+      one: '¡a 1 nivel!',
+    );
+    return 'Próximo: $name · $_temp0';
+  }
+
+  @override
+  String get moveAllUnlocked => '¡Todos desbloqueados!';
+
+  @override
+  String moveUnlockedCount(int unlocked, int total) {
+    return '$unlocked de $total desbloqueados';
+  }
+
+  @override
+  String moveLocked(int level) {
+    return 'Se desbloquea al nivel $level';
+  }
+
+  @override
+  String get moveUnlocked => 'Desbloqueado';
+
+  @override
+  String get movePower => 'Poder';
+
+  @override
+  String get moveAccuracy => 'Precisión';
+
+  @override
+  String get movePP => 'PP';
+
+  @override
+  String get movePriority => 'Prioridad';
+
+  @override
+  String get moveType => 'Tipo';
+
+  @override
+  String get moveCategory => 'Clase';
+
+  @override
+  String get moveNeverMisses => 'No falla';
+
+  @override
+  String get moveLearnedBy => 'Cómo lo aprende';
+
+  @override
+  String get damagePhysical => 'Físico';
+
+  @override
+  String get damageSpecial => 'Especial';
+
+  @override
+  String get damageStatus => 'Estado';
+
+  @override
+  String get moveNoBattleData =>
+      'Sin datos de batalla todavía. Se descargan la próxima vez que se actualice la ficha con conexión.';
+
+  @override
   String get noMovesForFilter => 'Sin movimientos con este filtro.';
 
   @override
@@ -606,6 +675,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get simulateOutageHelp =>
       'Hace que toda petición a PokeAPI falle, sin tocar la red. El indicador pasa a «Servicio no disponible».';
+
+  @override
+  String get settingsAbout => 'Acerca de';
+
+  @override
+  String get settingsMadeBy => 'Hecho por';
 
   @override
   String get onboardingReplay => 'Ver la introducción';

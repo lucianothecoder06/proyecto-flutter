@@ -15,7 +15,49 @@ PokemonDetailDto loadDetailFixture(String name) {
   );
 }
 
+/// Respuesta real de `MoveDetails` (v6) para los movimientos de [name].
+List<MoveDetailDto> loadMoveDetailsFixture(String name) {
+  final json = jsonDecode(File('test/fixtures/$name.json').readAsStringSync());
+  final data = (json as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+  return [
+    for (final m in data['move'] as List<dynamic>)
+      MoveDetailDto.fromJson(m as Map<String, dynamic>),
+  ];
+}
+
 void main() {
+  group('MoveDetailDto (v6)', () {
+    late Map<String, MoveDetailDto> byName;
+
+    setUpAll(() {
+      byName = {
+        for (final m in loadMoveDetailsFixture('move_details_eevee')) m.name: m,
+      };
+    });
+
+    test('lee tipo, poder, precisión, PP, clase y textos', () {
+      final tackle = byName['tackle']!;
+      expect(tackle.power, 40);
+      expect(tackle.accuracy, 100);
+      expect(tackle.pp, 35);
+      expect(tackle.priority, 0);
+      expect(tackle.typeId, 1);
+      expect(tackle.damageClassId, 2);
+      expect(tackle.spanishName, 'Placaje');
+      expect(tackle.flavorTexts.map((f) => f.language), ['es', 'en']);
+    });
+
+    test('poder y precisión pueden ser nulos', () {
+      // Gruñido es de estado (sin poder); Rapidez nunca falla.
+      expect(byName['growl']!.power, isNull);
+      expect(byName['swift']!.accuracy, isNull);
+    });
+
+    test('trae un movimiento por id, sin repetir', () {
+      expect(byName, hasLength(74));
+    });
+  });
+
   group('Eevee (cadena ramificada)', () {
     late PokemonDetailDto eevee;
 

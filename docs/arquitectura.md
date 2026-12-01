@@ -37,7 +37,7 @@ flowchart TB
   end
 
   subgraph core["core/"]
-    db["AppDatabase (Drift, esquema v5)"]
+    db["AppDatabase (Drift, esquema v6)"]
     net["dioProvider<br/>SimulatedOutageInterceptor · RequestLogInterceptor"]
     conn["ConnectivityMonitor<br/>connectivity_plus + health check"]
     settings["AppSettings · AjustesPage"]

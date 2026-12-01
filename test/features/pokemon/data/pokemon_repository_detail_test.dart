@@ -9,7 +9,8 @@ import 'package:pokedex/features/pokemon/data/sync/sync_coordinator.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_detail.dart';
 import 'package:pokedex/features/pokemon/domain/failures/failure.dart';
 
-import 'remote/pokemon_detail_dto_test.dart' show loadDetailFixture;
+import 'remote/pokemon_detail_dto_test.dart'
+    show loadDetailFixture, loadMoveDetailsFixture;
 import 'sync/sync_coordinator_test.dart' show FakeRemote;
 
 /// Ficha bajo demanda (RF-DET): base en memoria y PokeAPI falsa que responde
@@ -93,6 +94,24 @@ void main() {
       expect(emissions.last!.isDownloaded, isTrue);
       // La descarga reemplaza los datos del catálogo por los reales.
       expect(emissions.last!.pokemon.name, 'tauros');
+    },
+  );
+
+  test('la descarga trae los datos de batalla de los movimientos', () async {
+    remote.moveDetails = loadMoveDetailsFixture('move_details_eevee');
+    final detail = await firstWhere(133, downloaded);
+    final tackle = detail!.moves.firstWhere((m) => m.name == 'tackle');
+    expect(tackle.power, 40);
+    expect(tackle.spanishName, 'Placaje');
+  });
+
+  test(
+    'si fallan los datos de batalla, la ficha se guarda sin ellos',
+    () async {
+      remote.moveDetailsError = const NetworkFailure('sin red');
+      final detail = await firstWhere(133, downloaded);
+      expect(detail!.moves, isNotEmpty);
+      expect(detail.moves.every((m) => !m.hasBattleData), isTrue);
     },
   );
 

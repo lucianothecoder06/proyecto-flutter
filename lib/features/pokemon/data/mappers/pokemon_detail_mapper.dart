@@ -14,12 +14,21 @@ abstract final class PokemonDetailMapper {
   /// Idiomas del efecto de una habilidad, del preferido al de respaldo.
   static const effectLanguages = ['es', 'en'];
 
+  /// `move_damage_class_id` de PokeAPI → clase del movimiento.
+  static const damageClasses = {1: 'status', 2: 'physical', 3: 'special'};
+
   /// DTO → filas para [PokemonDetailDao.saveDetail]. [fetchedAt] queda en
   /// `pokemon.detail_fetched_at` para saber si la ficha está vieja.
+  ///
+  /// [moveDetails] son los datos de batalla de la consulta `MoveDetails`. Si
+  /// no llegaron, los movimientos se guardan solo con su nombre y, como el
+  /// guardado hace upsert, no se borran los datos que ya hubiera.
   static DetailRows toRows(
     PokemonDetailDto dto, {
     required DateTime fetchedAt,
+    List<MoveDetailDto> moveDetails = const [],
   }) {
+    final battle = {for (final d in moveDetails) d.id: d};
     final id = dto.pokemon.id;
     final speciesId = dto.pokemon.speciesId;
     final varieties = [
@@ -51,8 +60,7 @@ abstract final class PokemonDetailMapper {
       );
       moves.putIfAbsent(
         m.moveId,
-        () =>
-            MoveEntriesCompanion.insert(id: Value(m.moveId), name: m.moveName),
+        () => _moveRow(m.moveId, m.moveName, battle[m.moveId]),
       );
       pokemonMoves.add(
         PokemonMoveEntriesCompanion.insert(
@@ -152,6 +160,32 @@ abstract final class PokemonDetailMapper {
       }
     }
     return null;
+  }
+
+  static MoveEntriesCompanion _moveRow(int id, String name, MoveDetailDto? d) {
+    final row = MoveEntriesCompanion.insert(id: Value(id), name: name);
+    if (d == null) return row;
+    String? flavor(String language) {
+      for (final f in d.flavorTexts) {
+        if (f.language != language) continue;
+        // PokeAPI trae saltos de línea y \f del texto del juego.
+        final text = f.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+        return text.isEmpty ? null : text;
+      }
+      return null;
+    }
+
+    return row.copyWith(
+      power: Value(d.power),
+      accuracy: Value(d.accuracy),
+      pp: Value(d.pp),
+      priority: Value(d.priority),
+      typeId: Value(d.typeId),
+      damageClass: Value(damageClasses[d.damageClassId]),
+      spanishName: Value(d.spanishName),
+      flavorTextEs: Value(flavor('es')),
+      flavorTextEn: Value(flavor('en')),
+    );
   }
 
   static AbilityEntriesCompanion _abilityRow(AbilityDto a) {
@@ -256,6 +290,15 @@ abstract final class PokemonDetailMapper {
             versionGroup: m.versionGroup.name,
             learnMethod: m.method.name,
             level: m.level,
+            power: m.move.power,
+            accuracy: m.move.accuracy,
+            pp: m.move.pp,
+            priority: m.move.priority,
+            typeId: m.move.typeId,
+            damageClass: m.move.damageClass,
+            spanishName: m.move.spanishName,
+            flavorTextEs: m.move.flavorTextEs,
+            flavorTextEn: m.move.flavorTextEn,
           ),
       ],
       eggGroups: [

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../../l10n/l10n.dart';
 import '../../../domain/entities/pokemon_detail.dart';
+import '../../../domain/entities/pokemon_type.dart';
+import '../motion.dart';
+import '../type_style.dart';
 import 'detail_labels.dart';
 import 'detail_layout.dart';
 
@@ -178,10 +181,213 @@ class MovesControls extends StatelessWidget {
   }
 }
 
-/// Una fila de la lista de movimientos. Una sola línea de título: la lista
-/// usa la primera fila como prototipo de alto para todas.
+/// Nombre del movimiento en el idioma de la app: en español el de PokeAPI si
+/// lo hay (`Lanzallamas`), en inglés el interno con mayúsculas
+/// (`Flamethrower`).
+String moveDisplayName(PokemonMove move, AppLocalizations l10n) =>
+    l10n.isEnglish
+    ? titleCaseApiName(move.name)
+    : prettyApiName(move.spanishName ?? move.name);
+
+/// `physical` → «Físico».
+String damageClassName(String damageClass, AppLocalizations l10n) =>
+    switch (damageClass) {
+      'physical' => l10n.damagePhysical,
+      'special' => l10n.damageSpecial,
+      _ => l10n.damageStatus,
+    };
+
+IconData damageClassIcon(String damageClass) => switch (damageClass) {
+  'physical' => Icons.sports_mma_outlined,
+  'special' => Icons.auto_awesome_outlined,
+  _ => Icons.shield_outlined,
+};
+
+/// `true` si [move] aún no se aprende con el nivel [trainerLevel]. Solo los
+/// de nivel se bloquean: MT, huevo y tutor no dependen del nivel. Sin
+/// [trainerLevel] (el deslizador no está a la vista) nada se bloquea.
+bool isMoveLocked(PokemonMove move, int? trainerLevel) =>
+    trainerLevel != null &&
+    move.learnMethod == 'level-up' &&
+    move.level > trainerLevel;
+
+/// Poder más alto que se dibuja lleno en la barra.
+const _maxPower = 150;
+
+/// Una tarjeta de la lista de movimientos (RF-DET-05): nivel o método,
+/// nombre, tipo, clase, poder y precisión. Al tocarla abre la hoja con el
+/// detalle.
+///
+/// Siempre mide dos líneas, tenga o no datos de batalla: la lista usa la
+/// primera como prototipo de alto para todas.
 class MoveTile extends StatelessWidget {
-  const MoveTile({required this.move, super.key});
+  const MoveTile({required this.move, this.trainerLevel, super.key});
+
+  final PokemonMove move;
+
+  /// Nivel del deslizador; bloquea los movimientos de nivel mayor.
+  final int? trainerLevel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final locked = isMoveLocked(move, trainerLevel);
+    final method = move.learnMethod == 'level-up'
+        ? l10n.evoLevel(move.level)
+        : moveMethodName(move.learnMethod, l10n);
+    final name = moveDisplayName(move, l10n);
+    final duration = Motion.of(context, Motion.short);
+    final typeId = move.typeId;
+    final muted = theme.textTheme.labelMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+
+    return Semantics(
+      button: true,
+      label: locked ? '$name. ${l10n.moveLocked(move.level)}' : null,
+      child: AnimatedOpacity(
+        opacity: locked ? 0.45 : 1,
+        duration: duration,
+        child: ListTile(
+          dense: true,
+          visualDensity: VisualDensity.compact,
+          onTap: () => showMoveSheet(context, move),
+          leading: SizedBox(
+            width: scaledWidth(MediaQuery.textScalerOf(context), 56),
+            child: Text(
+              method,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: muted,
+            ),
+          ),
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              if (typeId != null) ...[
+                const SizedBox(width: 6),
+                // Con letra grande en un teléfono angosto se achica en vez
+                // de desbordar.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: TypeBadge(
+                      type: PokemonType(
+                        id: typeId,
+                        name: TypeStyle.all[typeId]?.$1 ?? '$typeId',
+                      ),
+                      dense: true,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          subtitle: _BattleLine(move: move, style: muted),
+          trailing: trainerLevel == null || move.learnMethod != 'level-up'
+              ? null
+              : AnimatedSwitcher(
+                  duration: duration,
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.elasticOut,
+                    ),
+                    child: child,
+                  ),
+                  child: Icon(
+                    locked ? Icons.lock_outline : Icons.check_circle,
+                    key: ValueKey(locked),
+                    size: 20,
+                    color: locked
+                        ? theme.colorScheme.onSurfaceVariant
+                        : theme.colorScheme.primary,
+                    semanticLabel: locked ? null : l10n.moveUnlocked,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Segunda línea de la tarjeta: clase, barra de poder y precisión. Sin datos
+/// de batalla, un guion (y la tarjeta mide lo mismo).
+class _BattleLine extends StatelessWidget {
+  const _BattleLine({required this.move, required this.style});
+
+  final PokemonMove move;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final damageClass = move.damageClass;
+    if (!move.hasBattleData || damageClass == null) {
+      return Text('—', style: style, maxLines: 1);
+    }
+    final power = move.power;
+    final accuracy = move.accuracy;
+    final color = TypeStyle.colorForId(move.typeId ?? 0);
+    return Row(
+      children: [
+        Icon(
+          damageClassIcon(damageClass),
+          size: 14,
+          color: style?.color,
+          semanticLabel: damageClassName(damageClass, l10n),
+        ),
+        const SizedBox(width: 6),
+        if (power != null) ...[
+          // Se encoge si no cabe (texto grande en un teléfono angosto).
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 44),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(
+                  value: (power / _maxPower).clamp(0.0, 1.0),
+                  minHeight: 4,
+                  color: color,
+                  backgroundColor: color.withValues(alpha: 0.18),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(
+            [
+              if (power != null) '${l10n.movePower} $power',
+              if (accuracy != null) '$accuracy %' else l10n.moveNeverMisses,
+            ].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Hoja con todo lo del movimiento: tipo, clase, poder, precisión, PP,
+/// prioridad, descripción y cómo lo aprende en el juego elegido.
+Future<void> showMoveSheet(BuildContext context, PokemonMove move) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => MoveSheet(move: move),
+    );
+
+class MoveSheet extends StatelessWidget {
+  const MoveSheet({required this.move, super.key});
 
   final PokemonMove move;
 
@@ -189,29 +395,113 @@ class MoveTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    final method = move.learnMethod == 'level-up'
+    final typeId = move.typeId;
+    final damageClass = move.damageClass;
+    final flavor = move.flavorText(l10n.isEnglish ? 'en' : 'es');
+    final appLanguage = l10n.isEnglish ? 'en' : 'es';
+    final learned = move.learnMethod == 'level-up'
         ? l10n.evoLevel(move.level)
         : moveMethodName(move.learnMethod, l10n);
-    return ListTile(
-      dense: true,
-      visualDensity: VisualDensity.compact,
-      leading: SizedBox(
-        width: scaledWidth(MediaQuery.textScalerOf(context), 56),
-        child: Text(
-          method,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            fontFeatures: const [FontFeature.tabularFigures()],
+
+    Widget stat(String label, String value) => Expanded(
+      child: Column(
+        children: [
+          Text(value, style: theme.textTheme.titleMedium),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
+        ],
       ),
-      title: Text(
-        prettyApiName(move.name),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+    );
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                moveDisplayName(move, l10n),
+                style: theme.textTheme.headlineSmall,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (typeId != null)
+                  TypeBadge(
+                    type: PokemonType(
+                      id: typeId,
+                      name: TypeStyle.all[typeId]?.$1 ?? '$typeId',
+                    ),
+                  ),
+                if (damageClass != null)
+                  Chip(
+                    avatar: Icon(damageClassIcon(damageClass), size: 18),
+                    label: Text(damageClassName(damageClass, l10n)),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                Chip(
+                  label: Text('${l10n.moveLearnedBy}: $learned'),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (move.hasBattleData) ...[
+              Row(
+                children: [
+                  stat(l10n.movePower, '${move.power ?? '—'}'),
+                  stat(
+                    l10n.moveAccuracy,
+                    move.accuracy == null
+                        ? l10n.moveNeverMisses
+                        : '${move.accuracy} %',
+                  ),
+                  stat(l10n.movePP, '${move.pp ?? '—'}'),
+                  stat(l10n.movePriority, _signed(move.priority ?? 0)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (flavor != null) ...[
+                Text(flavor.text, style: theme.textTheme.bodyMedium),
+                if (flavor.language != appLanguage)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      flavor.language == 'en'
+                          ? l10n.descriptionInEnglish
+                          : l10n.descriptionInSpanish,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
+              ],
+            ] else
+              Text(
+                l10n.moveNoBattleData,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
+
+  static String _signed(int value) => value > 0 ? '+$value' : '$value';
 }

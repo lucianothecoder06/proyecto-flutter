@@ -409,3 +409,65 @@ class LearnedMoveDto {
   /// Nivel al que lo aprende; 0 si el método no es por nivel.
   final int level;
 }
+
+/// Datos de batalla de un movimiento (consulta `MoveDetails`, v6).
+class MoveDetailDto {
+  const MoveDetailDto({
+    required this.id,
+    required this.name,
+    this.power,
+    this.accuracy,
+    this.pp,
+    this.priority,
+    this.typeId,
+    this.damageClassId,
+    this.spanishName,
+    this.flavorTexts = const [],
+  });
+
+  /// Recibe un elemento de la lista `move` de la respuesta.
+  factory MoveDetailDto.fromJson(Map<String, dynamic> json) {
+    final names = readList(
+      json,
+      'movenames',
+      (item) => readField<String>(item, 'name'),
+    );
+    return MoveDetailDto(
+      id: readField<int>(json, 'id'),
+      name: readField<String>(json, 'name'),
+      power: readOptional<int>(json, 'power'),
+      accuracy: readOptional<int>(json, 'accuracy'),
+      pp: readOptional<int>(json, 'pp'),
+      priority: readOptional<int>(json, 'priority'),
+      typeId: readOptional<int>(json, 'type_id'),
+      damageClassId: readOptional<int>(json, 'move_damage_class_id'),
+      spanishName: names.isEmpty ? null : names.first,
+      flavorTexts: readList(
+        json,
+        'moveflavortexts',
+        (item) => (
+          language: readField<String>(
+            readField<Map<String, dynamic>>(item, 'language'),
+            'name',
+          ),
+          text: readField<String>(item, 'flavor_text'),
+        ),
+      ),
+    );
+  }
+
+  final int id;
+  final String name;
+  final int? power;
+  final int? accuracy;
+  final int? pp;
+  final int? priority;
+  final int? typeId;
+
+  /// 1 = estado, 2 = físico, 3 = especial.
+  final int? damageClassId;
+  final String? spanishName;
+
+  /// Descripción más reciente en cada idioma (`es`, `en`).
+  final List<({String language, String text})> flavorTexts;
+}

@@ -78,6 +78,22 @@ class FakeRemote implements PokemonRemoteDataSource {
     return detailFor(id);
   }
 
+  /// Datos de batalla de los movimientos; por defecto no hay ninguno.
+  List<MoveDetailDto> moveDetails = const [];
+
+  /// Si no es nulo, [fetchMoveDetails] falla con él.
+  Failure? moveDetailsError;
+
+  @override
+  Future<List<MoveDetailDto>> fetchMoveDetails(List<int> ids) async {
+    final error = moveDetailsError;
+    if (error != null) throw error;
+    return [
+      for (final d in moveDetails)
+        if (ids.contains(d.id)) d,
+    ];
+  }
+
   @override
   Future<bool> checkHealth() async => true;
 

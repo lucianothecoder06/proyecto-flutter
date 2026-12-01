@@ -26,7 +26,7 @@ lib/
 ├── app/                      MaterialApp, router (go_router) y bootstrap
 ├── core/                     Compartido, sin depender de ninguna feature
 │   ├── connectivity/         ConnectivityMonitor: red + health check, con antirrebote
-│   ├── database/             AppDatabase (Drift), esquema v5 y migraciones
+│   ├── database/             AppDatabase (Drift), esquema v6 y migraciones
 │   ├── network/              Interceptor de logs y parser de Retry-After
 │   ├── performance/          Límites de la caché de imágenes
 │   ├── providers/            Providers de Dio y de la base
@@ -76,7 +76,7 @@ Los providers observan streams de Drift. Cuando la sincronización guarda una p�
 
 ### Modelo de datos local
 
-Base `pokedex` (SQLite), esquema **v5**, con migraciones paso a paso generadas con `drift_dev make-migrations` y probadas en `test/drift/`.
+Base `pokedex` (SQLite), esquema **v6**, con migraciones paso a paso generadas con `drift_dev make-migrations` y probadas en `test/drift/`.
 
 | Tabla | Para qué |
 |---|---|
@@ -84,7 +84,7 @@ Base `pokedex` (SQLite), esquema **v5**, con migraciones paso a paso generadas c
 | `type`, `pokemon_type` | Tipos y su orden (`slot`) en cada Pokémon |
 | `favorite` | Favoritos del usuario, con `created_at` para ordenarlos. Solo locales |
 | `sync_metadata` | Estado de la sincronización: `cursor_offset`, `total_count`, `started_at`, `completed_at` |
-| Tablas de la ficha | Stats, habilidades, movimientos por versión, especie, cadena evolutiva, grupos huevo y formas con su imagen (v4) (se descargan bajo demanda) |
+| Tablas de la ficha | Stats, habilidades, movimientos por versión, especie, cadena evolutiva, grupos huevo, formas con su imagen (v4) y datos de batalla de cada movimiento (v6) (se descargan bajo demanda) |
 | `trivia_result`, `trivia_answer`, `achievement` | Partidas, respuestas y logros de la trivia (v3). Solo locales |
 
 ### Pantallas y navegación
@@ -243,7 +243,7 @@ La introducción cumple lo mismo que el resto de la app:
 ## Diagramas
 
 - [Arquitectura](docs/arquitectura.md) (ENT-06): capas, flujo de datos, providers y navegación.
-- [Modelo de datos](docs/modelo-de-datos.md) (ENT-07): diagrama entidad-relación del esquema v5, índices y migraciones.
+- [Modelo de datos](docs/modelo-de-datos.md) (ENT-07): diagrama entidad-relación del esquema v6, índices y migraciones.
 - [Sincronización](docs/sincronizacion.md) (ENT-08): catálogo por páginas, vigencia, backoff, ficha bajo demanda, restauración de alteraciones e indicador.
 
 ## Cómo ejecutarlo
