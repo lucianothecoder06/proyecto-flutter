@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/connectivity/connectivity_providers.dart';
+import '../../../core/connectivity/connectivity_status.dart';
 import '../../../core/providers/core_providers.dart';
 import '../domain/repositories/pokemon_repository.dart';
 import 'local/pokemon_dao.dart';
@@ -52,5 +54,7 @@ final pokemonRepositoryProvider = Provider<PokemonRepository>(
     remote: ref.watch(pokemonRemoteDataSourceProvider),
     sync: ref.watch(syncCoordinatorProvider),
     integrity: ref.watch(catalogIntegrityProvider),
+    isOnline: () =>
+        ref.read(connectivityStatusProvider).value == ConnectivityStatus.online,
   ),
 );

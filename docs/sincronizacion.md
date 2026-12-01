@@ -45,18 +45,23 @@ Por qué así:
 - **Upsert por id.** Sincronizar tres veces deja los mismos conteos (PA-13).
 - **`completed_at` no se borra al empezar.** Es la vigencia que muestra el indicador, también al abrir sin red.
 
-## Vigencia del catálogo y actualización (PS-03 · PS-04)
+## Acceso a los datos: con red, la API; sin red, la base local (P-02 · OF-05)
 
-**Criterio de vigencia.** El catálogo está *vencido* si nunca terminó una pasada completa, si la última tiene más de **24 horas** (`catalogStaleAfter`), o si la última quedó a medias. Los datos vigentes se muestran sin volver a pedirlos (`isCatalogStale` en `domain/entities/sync_status.dart`).
+La decisión la toma la capa de datos, no la pantalla. Con red, la app consulta PokeAPI y **guarda** lo que llega; la pantalla lee siempre de SQLite (P-01, OF-16, OF-17), así que nunca consume una respuesta de la API directamente. Sin red, o con la API caída, no hace peticiones y usa lo guardado.
 
-**Cuándo se sincroniza.**
-- **Al abrir la app:** solo si está vencido. Con datos recientes no hace peticiones.
-- **Al volver la conexión:** solo si está vencido.
-- **Al jalar la lista hacia abajo:** siempre, aunque esté vigente. Sin conexión no hace petición y avisa. Si la API no responde, el indicador muestra *Servicio no disponible* y los datos locales se conservan (PA-08).
+**Cuándo se consulta la API con red.**
+- **Al abrir la app** (el catálogo), salvo que aún no se conozca la conexión.
+- **Al volver la conexión**, aunque los datos estén al día.
+- **Al jalar la lista hacia abajo**, como en Instagram. Sin red avisa y no hace petición.
+- **Al abrir una ficha**: se descarga siempre que hay red, y sin red solo si no hay nada guardado.
 
-No hay sincronización periódica con la app abierta. Se decidió así para no hacer peticiones mientras el usuario no mira el catálogo. Las únicas actualizaciones sin acción del usuario son las de arranque y reconexión.
+No hay sincronización periódica con la app abierta.
 
-**Qué se descarga.** Una pasada completa: unas 14 peticiones de 100 Pokémon, por upsert. Una pasada más barata (pedir solo el total) no detectaría cambios de datos sin cambio de total, así que se descartó.
+**Vigencia (PS-03).** No hay un umbral de días: con red, cada apertura revisa la API; sin red, la base local se muestra con la fecha de su última sincronización (IND-04). Esa fecha es lo que el usuario ve para saber qué tan actual es lo que mira.
+
+**Qué se descarga.** Una pasada completa: unas 14 peticiones de 100 Pokémon, por upsert. Cada apertura con red hace esa pasada; es el costo de priorizar la red, y puede reducirse después si hace falta.
+
+**Proceso aparte.** La persistencia corre fuera de los cuadros de la interfaz (asíncrona, con las páginas procesadas en un isolate), pero en el mismo isolate que la UI. Un isolate propio con su propia conexión a SQLite sería el paso siguiente.
 
 ## Reintentos con backoff
 

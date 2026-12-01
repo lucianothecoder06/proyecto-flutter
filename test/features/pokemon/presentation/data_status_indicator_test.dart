@@ -284,21 +284,22 @@ void main() {
     },
   );
 
-  testWidgets('con la descarga ya bien terminada, volver la red no la repite', (
-    tester,
-  ) async {
-    // Datos vigentes (PS-03): ni al arrancar ni al volver la red se sincroniza.
-    repository.currentStatus = SyncStatus(
-      lastCompletedAt: DateTime.now(),
-      savedCount: 1351,
-      totalCount: 1351,
-    );
-    await pumpIndicator(tester);
-    await connectivity(tester, ConnectivityStatus.offline);
-    await connectivity(tester, ConnectivityStatus.online);
+  testWidgets(
+    'volver la red consulta la API otra vez, aunque los datos estén al día (P-02)',
+    (tester) async {
+      repository.currentStatus = SyncStatus(
+        lastCompletedAt: DateTime.now(),
+        savedCount: 1351,
+        totalCount: 1351,
+      );
+      await pumpIndicator(tester);
+      final before = repository.syncCalls;
+      await connectivity(tester, ConnectivityStatus.offline);
+      await connectivity(tester, ConnectivityStatus.online);
 
-    expect(repository.syncCalls, 0);
-  });
+      expect(repository.syncCalls, greaterThan(before));
+    },
+  );
 
   testWidgets('se lee como una sola etiqueta Semantics (IND-01)', (
     tester,
