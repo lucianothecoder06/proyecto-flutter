@@ -9,7 +9,7 @@ Las flechas apuntan hacia lo que se importa. `domain` es Dart puro y nadie de `c
 ```mermaid
 flowchart TB
   subgraph app["app/"]
-    main["main.dart<br/>createAppContainer · overrides"]
+    main["main.dart<br/>createAppContainer · overrides<br/>lee catalogIntegrityWatcherProvider"]
     pokedexApp["PokedexApp<br/>tema · idioma · OnboardingPage"]
     router["appRouter (go_router)<br/>ShellRoute → AppShell"]
   end
@@ -17,7 +17,7 @@ flowchart TB
   subgraph feature["features/pokemon/"]
     subgraph presentation["presentation"]
       pages["Páginas<br/>Catálogo · Favoritos · Ficha · Trivia"]
-      uiProviders["Providers de la UI<br/>catalogProvider · catalogSyncProvider<br/>dataStatusProvider · pokemonDetailProvider…"]
+      uiProviders["Providers de la UI<br/>catalogProvider · catalogSyncProvider<br/>dataStatusProvider · catalogIntegrityWatcher…"]
       widgets["Widgets<br/>PokemonTile · DataStatusIndicator · PokemonCard…"]
     end
     subgraph domain["domain (Dart puro)"]
@@ -28,6 +28,7 @@ flowchart TB
     subgraph data["data"]
       repos["*RepositoryImpl"]
       sync["SyncCoordinator · RetryPolicy"]
+      integrity["CatalogIntegrity<br/>huellas sha1 · restauración"]
       remote["PokemonRemoteDataSource<br/>consultas GraphQL · DTOs"]
       local["DAOs de Drift<br/>PokemonDao · PokemonDetailDao<br/>FavoritesDao · TriviaDao"]
       mappers["Mappers DTO → filas → entidades"]
@@ -36,7 +37,7 @@ flowchart TB
   end
 
   subgraph core["core/"]
-    db["AppDatabase (Drift, esquema v3)"]
+    db["AppDatabase (Drift, esquema v5)"]
     net["dioProvider<br/>SimulatedOutageInterceptor · RequestLogInterceptor"]
     conn["ConnectivityMonitor<br/>connectivity_plus + health check"]
     settings["AppSettings · AjustesPage"]
@@ -56,6 +57,10 @@ flowchart TB
   repos --> local
   sync --> remote
   sync --> db
+  repos --> integrity
+  uiProviders --> integrity
+  integrity --> remote
+  integrity --> db
   repos --> mappers
   local --> db
   remote --> net
@@ -86,14 +91,16 @@ flowchart LR
   prov["Providers<br/>StreamProvider"]
   ui["Widgets"]
 
+  integ["CatalogIntegrity<br/>restaura alterados"]
   api -- "respuesta JSON" --> remote -- "DTOs" --> sync -- "upsert en transacción" --> sqlite
+  remote -- "DTO por id" --> integ -- "upsert + sha1" --> sqlite
   sqlite -- "emite al cambiar" --> dao --> repo --> prov --> ui
   ui -. "acciones: favorito, reintentar, filtros" .-> prov
 ```
 
 ## Grafo de providers (Riverpod)
 
-Quién crea a quién. `createAppContainer` lee `catalogSyncProvider` antes del primer cuadro, así la descarga arranca sin `await` y la app abre al instante (OF-03 · PA-01).
+Quién crea a quién. `createAppContainer` lee `catalogSyncProvider` antes del primer cuadro, así la descarga arranca sin `await` y la app abre al instante (OF-03 · PA-01); si el catálogo está vigente, termina sin peticiones. `main.dart` lee además `catalogIntegrityWatcherProvider`, que dispara la revisión de alteraciones al iniciar, al reconectar y cada 15 minutos.
 
 ```mermaid
 flowchart TB
@@ -109,6 +116,12 @@ flowchart TB
   pokemonDaoProvider --> pokemonRepositoryProvider
   pokemonDetailDaoProvider --> pokemonRepositoryProvider
   syncCoordinatorProvider --> pokemonRepositoryProvider
+  appDatabaseProvider --> catalogIntegrityProvider
+  pokemonRemoteDataSourceProvider --> catalogIntegrityProvider
+  catalogIntegrityProvider --> pokemonRepositoryProvider
+  catalogIntegrityProvider --> catalogIntegrityWatcherProvider
+  connectivityStatusProvider --> catalogIntegrityWatcherProvider
+  catalogForceRefreshProvider -. "jalar para actualizar" .-> catalogSyncProvider
   favoritesDaoProvider --> favoritesRepositoryProvider
   pokemonRepositoryProvider --> triviaRepositoryProvider
 

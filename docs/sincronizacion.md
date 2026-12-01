@@ -1,10 +1,10 @@
 # Sincronización (ENT-08)
 
-Cómo llegan los datos de PokeAPI a la base local, qué pasa cuando falla la red y cómo lo cuenta el indicador. Las clases son las de `lib/` en `main`: `SyncCoordinator`, `RetryPolicy`, `PokemonRepositoryImpl`, `ConnectivityMonitor` y `DataStatusNotifier`.
+Cómo llegan los datos de PokeAPI a la base local, qué pasa cuando falla la red y cómo lo cuenta el indicador. Las clases son las de `lib/` en `main`: `SyncCoordinator`, `RetryPolicy`, `PokemonRepositoryImpl`, `CatalogIntegrity`, `ConnectivityMonitor` y `DataStatusNotifier`.
 
 ## Catálogo: arranque y descarga por páginas
 
-`createAppContainer` lee `catalogSyncProvider` antes del primer cuadro, sin `await`: la app abre con lo que ya hay guardado y la lista se llena a medida que se guardan las páginas.
+`createAppContainer` lee `catalogSyncProvider` antes del primer cuadro, sin `await`: la app abre con lo que ya hay guardado y la lista se llena a medida que se guardan las páginas. Si el catálogo está vigente (ver más abajo), el provider termina sin pedir nada.
 
 ```mermaid
 sequenceDiagram
@@ -19,6 +19,10 @@ sequenceDiagram
 
   App->>P: read() sin await
   App-->>UI: runApp: primer cuadro con lo guardado
+  P->>DB: watchSyncStatus().first
+  opt vigente (< 24 h y completo) y sin «jalar para actualizar»
+    P-->>App: listo, sin peticiones
+  end
   P->>S: syncCatalog()
   Note over S: single-flight: otra llamada recibe<br/>el mismo Future en curso
   S->>DB: lee sync_metadata('catalog')
@@ -32,7 +36,7 @@ sequenceDiagram
     R->>API: consulta CatalogPage
     API-->>R: 100 Pokémon con sus tipos + total
     R-->>S: CatalogPageDto
-    S->>DB: transacción: upsert type y pokemon,<br/>reemplaza pokemon_type,<br/>cursor_offset y total_count
+    S->>DB: transacción: upsert type y pokemon,<br/>reemplaza pokemon_type, recalcula sha1,<br/>cursor_offset y total_count
     DB-->>UI: el stream de watchCatalog() emite
   end
   S->>DB: completed_at = ahora
@@ -41,7 +45,7 @@ sequenceDiagram
 
 Por qué así:
 
-- **Página y cursor en la misma transacción.** Si la app se cierra a mitad, nunca queda una página guardada sin su cursor, ni al revés. Solo se repite la página que no terminó.
+- **Página, huella y cursor en la misma transacción.** Si la app se cierra a mitad, nunca queda una página guardada sin su cursor ni sin su huella `sha1`, ni al revés. Solo se repite la página que no terminó.
 - **Upsert por id.** Sincronizar tres veces deja los mismos conteos (PA-13).
 - **`completed_at` no se borra al empezar.** Es la vigencia que muestra el indicador, también al abrir sin red.
 
@@ -54,7 +58,7 @@ Por qué así:
 - **Al volver la conexión:** solo si está vencido.
 - **Al jalar la lista hacia abajo:** siempre, aunque esté vigente. Sin conexión no hace petición y avisa. Si la API no responde, el indicador muestra *Servicio no disponible* y los datos locales se conservan (PA-08).
 
-No hay sincronización periódica con la app abierta. Se decidió así para no hacer peticiones mientras el usuario no mira el catálogo. Las únicas actualizaciones sin acción del usuario son las de arranque y reconexión.
+No hay sincronización periódica del catálogo con la app abierta (la revisión de alteraciones de cada 15 minutos es otra cosa y solo pide los Pokémon alterados, ver más abajo). Se decidió así para no hacer peticiones mientras el usuario no mira el catálogo. Las únicas actualizaciones sin acción del usuario son las de arranque y reconexión.
 
 **Qué se descarga.** Una pasada completa: unas 14 peticiones de 100 Pokémon, por upsert. Una pasada más barata (pedir solo el total) no detectaría cambios de datos sin cambio de total, así que se descartó.
 
@@ -157,7 +161,7 @@ Sin red, «Sin conexión» y «Servicio no disponible» ganan a «Sincronizando�
 Dos reacciones más:
 
 - **Al terminar una descarga**, el indicador vuelve a comprobar la conexión.
-- **Si la descarga falló y la conexión vuelve a «En línea»**, se invalida `catalogSyncProvider` y la descarga se retoma sola desde `cursor_offset`.
+- **Cuando la conexión vuelve a «En línea»** y no hay una descarga en curso, se invalida `catalogSyncProvider`. El provider decide: si el catálogo está vencido o a medias, la descarga se retoma sola desde `cursor_offset`; si está vigente, no pide nada (PS-04).
 
 ```mermaid
 sequenceDiagram
@@ -167,14 +171,63 @@ sequenceDiagram
   participant S as SyncCoordinator
 
   P-->>N: terminó con NetworkFailure
-  N->>N: syncFailed = true
   M-->>N: Sin conexión
   Note over M: vuelve la red
   M-->>N: En línea (tras 1,5 s)
   N->>P: invalidate()
-  P->>S: syncCatalog()
-  Note over S: reanuda desde cursor_offset
+  alt catálogo vencido o a medias
+    P->>S: syncCatalog()
+    Note over S: reanuda desde cursor_offset
+  else vigente
+    Note over P: termina sin peticiones
+  end
 ```
+
+## Revisión de alteraciones y restauración (OF-19 · OF-20 · OF-21)
+
+Cada Pokémon del catálogo guarda una huella `sha1` (columna `pokemon.sha1`, esquema v5) de los campos que llegan de PokeAPI: nombre, número, generación, si es el de por defecto, imágenes y tipos con su orden (`catalogFingerprint`). Quien escribe esas filas la recalcula en la misma transacción: `SyncCoordinator` por página, `PokemonDetailDao.saveDetail` al guardar una ficha y la propia restauración. Así, solo un cambio hecho fuera de la app deja la huella distinta de los datos.
+
+`CatalogIntegrity.check()` compara cada fila con su huella, vuelve a pedir a PokeAPI los Pokémon alterados (`fetchCatalogPokemon(id)`) y los reescribe. PokeAPI gana siempre.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant T as Disparadores
+  participant C as CatalogIntegrity
+  participant D as PokemonDao (huellas)
+  participant API as PokeAPI (GraphQL)
+  participant DB as SQLite (Drift)
+
+  T->>C: check()
+  Note over C: single-flight: otra llamada recibe<br/>el mismo Future en curso
+  C->>D: findAlteredIds()
+  D->>DB: lee pokemon y pokemon_type
+  Note over D: filas sin huella (de antes de v5):<br/>la recibe y no cuentan como alteradas
+  D-->>C: ids cuya huella no coincide
+  loop cada id alterado
+    C->>API: fetchCatalogPokemon(id)
+    alt PokeAPI lo tiene
+      API-->>C: PokemonDto
+      C->>DB: transacción: upsert type y pokemon,<br/>reemplaza pokemon_type, recalcula sha1
+    else ya no existe
+      Note over C: no se toca
+    end
+  end
+  C-->>T: cuántos restauró
+```
+
+| Disparador | Dónde |
+|---|---|
+| Al iniciar la app | `catalogIntegrityWatcherProvider`, leído en `main.dart` (no en `createAppContainer`, para que las pruebas no abran temporizadores) |
+| Al volver a «En línea» | El mismo watcher, escuchando `connectivityStatusProvider` |
+| Cada 15 minutos con la API disponible | El mismo watcher (`catalogIntegrityInterval`) |
+| Al abrir una ficha | `PokemonRepositoryImpl.watchPokemonDetail`, sin bloquear la ficha |
+
+Por qué así:
+
+- **Upsert, no borrar y volver a insertar.** La fila de `pokemon` no desaparece, así que la cascada no se lleva su favorito. Favoritos, trivia y logros no se tocan (OF-21).
+- **Los fallos no se muestran.** Si la API no responde, los datos locales se quedan como están y la siguiente revisión lo vuelve a intentar.
+- **La ficha no entra en la huella.** Estadísticas, altura o movimientos se descargan aparte; la huella cubre solo el catálogo.
 
 ## «Simular API caída» (PA-08)
 
