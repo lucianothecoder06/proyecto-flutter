@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/pokemon_providers.dart';
 import '../../domain/entities/catalog_completeness.dart';
 import '../../domain/entities/pokemon.dart';
-import '../../domain/entities/sync_status.dart';
+import '../../../../core/connectivity/connectivity_providers.dart';
+import '../../../../core/connectivity/connectivity_status.dart';
 import 'catalog_query_provider.dart';
 
 /// Catálogo que pinta [CatalogPage]. Sale de la base local, así que vuelve a
@@ -17,42 +18,25 @@ final catalogProvider = StreamProvider<List<Pokemon>>(
   retry: (_, _) => null,
 );
 
-/// Se pone en `true` al «jalar para actualizar»: fuerza una pasada aunque el
-/// catálogo esté vigente. [catalogSyncProvider] solo lo lee; la página lo
-/// limpia con [CatalogForceRefresh.consume] al terminar, porque un provider no
-/// puede cambiar otro mientras se construye.
-class CatalogForceRefresh extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  /// Pide una pasada forzada en la siguiente ejecución de [catalogSyncProvider].
-  void request() => state = true;
-
-  /// Se llama al empezar la pasada: la petición se consume una sola vez.
-  void consume() => state = false;
-}
-
-final catalogForceRefreshProvider = NotifierProvider<CatalogForceRefresh, bool>(
-  CatalogForceRefresh.new,
-);
-
 /// Descarga del catálogo, lanzada en el arranque por `createAppContainer`
 /// sin esperarla (OF-03 · PA-01); si nadie la lanzó antes, la lanza
-/// [CatalogPage] al observarla. Mientras corre, las
-/// páginas ya guardadas aparecen solas en [catalogProvider].
+/// [CatalogPage] al observarla. Mientras corre, las páginas ya guardadas
+/// aparecen solas en [catalogProvider].
 ///
-/// Solo sincroniza si el catálogo está vencido (PS-03, [isCatalogStale]),
-/// salvo que el usuario haya pedido actualizar a mano. Así abrir la app con
-/// datos recientes no hace peticiones.
+/// Es la interfaz de acceso a los datos de la descarga (P-02): con red
+/// consulta la API y guarda lo que llega; la pantalla lo lee de la base, nunca
+/// de la respuesta. Sin red, o con la API caída, no hace peticiones y la app
+/// usa lo que ya está guardado (OF-05).
 ///
-/// Termina con el `Failure` de la sincronización; «Reintentar» hace
-/// `ref.invalidate(catalogSyncProvider)` y la retoma desde el último offset.
+/// Se vuelve a ejecutar cuando cambia la conexión y al jalar la lista.
 final catalogSyncProvider = FutureProvider<void>((ref) async {
   final repo = ref.watch(pokemonRepositoryProvider);
-  final force = ref.read(catalogForceRefreshProvider);
-  if (!force) {
-    final status = await repo.watchSyncStatus().first;
-    if (!isCatalogStale(status, DateTime.now())) return;
+  // Sin conexión conocida, o con la API caída, no se pide nada. Si el estado
+  // todavía no llega, se intenta: si falla, el indicador lo muestra.
+  final status = ref.watch(connectivityStatusProvider).value;
+  if (status == ConnectivityStatus.offline ||
+      status == ConnectivityStatus.serviceUnavailable) {
+    return;
   }
   await repo.syncCatalog();
 }, retry: (_, _) => null);
