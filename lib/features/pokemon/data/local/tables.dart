@@ -52,6 +52,10 @@ class PokemonEntries extends Table {
   /// la ficha: entonces solo están los campos del catálogo.
   DateTimeColumn get detailFetchedAt => dateTime().nullable()();
 
+  /// Huella sha1 de los datos del catálogo tal como los escribió la app (v5,
+  /// OF-19). Nula en filas guardadas antes; la primera revisión la calcula.
+  TextColumn get sha1 => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

@@ -73,6 +73,29 @@ class PokemonRemoteDataSource {
     return _decodeCatalogPage(message);
   }
 
+  /// Datos del catálogo de un Pokémon por id, para restaurarlo (OF-19).
+  /// Devuelve `null` si PokeAPI no tiene ese id.
+  Future<PokemonDto?> fetchCatalogPokemon(int id) async {
+    const operationName = 'CatalogById';
+    final response = await _post(
+      PokemonQueries.catalogById,
+      operationName: operationName,
+      variables: {'id': id},
+    );
+    final data = _unwrap(
+      response.data,
+      operationName: operationName,
+      statusCode: response.statusCode,
+    );
+    final list = _parse(() => readField<List<dynamic>>(data, 'pokemon'));
+    if (list.isEmpty) return null;
+    return _parse(
+      () => PokemonDto.fromJson(
+        castField<Map<String, dynamic>>(list.first, 'pokemon[0]'),
+      ),
+    );
+  }
+
   /// Detalle completo de un Pokémon (RF-DET). Termina con [NotFoundFailure]
   /// si PokeAPI no tiene ese id.
   ///
