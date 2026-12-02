@@ -19,7 +19,7 @@ class CatalogFiltersBar extends ConsumerStatefulWidget {
   /// Espera tras la última tecla antes de consultar la base (RF-CAT-03 pide
   /// entre 300 y 500 ms): escribir «pikachu» de corrido lanza una sola
   /// consulta, no siete. «Buscar» en el teclado no espera.
-  static const searchDebounce = Duration(milliseconds: 350);
+  static const searchDebounce = Duration(milliseconds: 300);
 
   @override
   ConsumerState<CatalogFiltersBar> createState() => _CatalogFiltersBarState();
