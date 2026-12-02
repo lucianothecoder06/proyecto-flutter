@@ -192,7 +192,6 @@ Future<void> _pullToRefresh(BuildContext context, WidgetRef ref) async {
     messenger.showSnackBar(SnackBar(content: Text(l10n.catalogRefreshOffline)));
     return;
   }
-  ref.read(catalogForceRefreshProvider.notifier).request();
   ref.invalidate(catalogSyncProvider);
   try {
     await ref.read(catalogSyncProvider.future);
@@ -200,8 +199,6 @@ Future<void> _pullToRefresh(BuildContext context, WidgetRef ref) async {
     if (context.mounted) {
       messenger.showSnackBar(SnackBar(content: Text(failureMessage(error))));
     }
-  } finally {
-    ref.read(catalogForceRefreshProvider.notifier).consume();
   }
 }
 

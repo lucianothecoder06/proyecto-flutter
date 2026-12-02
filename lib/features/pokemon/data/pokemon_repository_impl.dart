@@ -31,7 +31,13 @@ class PokemonRepositoryImpl implements PokemonRepository {
     this.detailMaxAge = const Duration(days: 7),
     DateTime Function()? now,
     this._integrity,
-  }) : _now = now ?? DateTime.now;
+    bool Function()? isOnline,
+  }) : _now = now ?? DateTime.now,
+       _isOnline = isOnline ?? (() => false);
+
+  /// Dice si hay red con la API. Con red, abrir una ficha la consulta siempre;
+  /// sin red, solo se pide si no hay nada guardado (P-02).
+  final bool Function() _isOnline;
 
   /// Revisión de alteraciones del catálogo. Se dispara al abrir una ficha
   /// (OF-20); sin ella, el repositorio funciona igual.
@@ -156,7 +162,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
     StreamController<PokemonDetail?> controller,
   ) async {
     try {
-      await refreshPokemonDetail(id);
+      await refreshPokemonDetail(id, force: _isOnline());
     } on Failure catch (failure) {
       // Con una ficha guardada, aunque esté vieja, se sigue mostrando: el
       // error solo se emite si no hay nada que enseñar.
