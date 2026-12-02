@@ -3,6 +3,9 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/connectivity/connectivity_providers.dart';
+import '../../../../core/connectivity/connectivity_status.dart';
+import '../../data/pokemon_providers.dart';
 import '../../data/trivia_providers.dart';
 import '../../domain/entities/trivia.dart';
 import '../../domain/trivia_round_builder.dart';
@@ -143,9 +146,21 @@ class TriviaGameController extends Notifier<TriviaGameState> {
     return TriviaGameState(phase: TriviaPhase.loading, language: language);
   }
 
+  /// Con red, la trivia no se rinde si faltan Pokémon guardados: espera la
+  /// sincronización del catálogo (online-preferred). Sin red, o si la
+  /// sincronización falla, se queda el mensaje de datos insuficientes.
   Future<void> _load() async {
     final repository = ref.read(triviaRepositoryProvider);
-    final ready = await repository.hasEnoughLocalData();
+    var ready = await repository.hasEnoughLocalData();
+    if (!ready && _isOnline()) {
+      try {
+        await ref.read(pokemonRepositoryProvider).syncCatalog();
+      } on Object {
+        // Sin efecto: se vuelve a contar lo que quedó guardado.
+      }
+      if (!ref.mounted) return;
+      ready = await repository.hasEnoughLocalData();
+    }
     if (!ref.mounted) return;
     if (!ready) {
       state = state.copyWith(phase: TriviaPhase.notEnoughData);
@@ -248,4 +263,7 @@ class TriviaGameController extends Notifier<TriviaGameState> {
 
   /// Empieza otra partida con preguntas nuevas.
   void restart() => ref.invalidateSelf();
+
+  bool _isOnline() =>
+      ref.read(connectivityStatusProvider).value == ConnectivityStatus.online;
 }
